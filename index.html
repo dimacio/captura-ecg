@@ -2,265 +2,124 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Captura de ECG: control de calidad</title>
-<meta name="claude:search" content="Herramienta que valida una foto de un electrocardiograma en papel antes de digitalizarlo: mide sobre la grilla del papel la escala en píxeles por milímetro, el desenfoque en milímetros, la inclinación de la cámara, la rotación y la luz, y dice si hay que repetir la foto. Sin aprendizaje automático: todo sale de la transformada de Fourier de la grilla. Parecido a la captura guiada de un escáner de documentos o de la biometría de un banco.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14110f">
+<title>Captura de ECG</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fffdfb,#141012);--ink:light-dark(#1d1a1c,#f3eeef);--soft:light-dark(#6d6266,#b9aeb2);--line:light-dark(#f2c9c6,#4a2b30);--maj:light-dark(#e79a97,#7a3a43);--red:light-dark(#d1263f,#ff5a6e);--amb:light-dark(#b36b00,#ffb547);--card:light-dark(#ffffff,#1d171a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-stretch:112%;font-weight:800;line-height:1.05;margin:0}
-button,.btn{font:600 15px Archivo,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
-button.pri,.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
-button:focus-visible,.btn:focus-within,input:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
-[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  :root { --bg: #14110f; --panel: #1f1b18; --line: #3a332d; --ink: #f4ede6; --mute: #b3a89c; --ok: #3ccf7a; --bad: #ff6b5b; --warn: #f2b84b; --accent: #ff8a65; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 22px; margin: 4px 0 2px; }
+  .sub { color: var(--mute); margin: 0 0 18px; font-size: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .ecgid { font-size: 28px; font-weight: 700; letter-spacing: .5px; }
+  .label { color: var(--mute); font-size: 13px; }
+  .seg { display: flex; gap: 6px; margin-top: 8px; }
+  .seg button { flex: 1; padding: 10px 6px; border-radius: 10px; border: 1px solid var(--line); background: transparent; font-size: 14px; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+  .check { display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; font-size: 15px; }
+  .check input { width: 22px; height: 22px; margin-top: 1px; accent-color: var(--ok); flex: none; }
+  .big { width: 100%; padding: 18px; border-radius: 14px; border: 0; background: var(--accent); color: #1b0f0a; font-size: 19px; font-weight: 700; }
+  .big:disabled { background: #4a423b; color: #8d8278; }
+  .ghost { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: transparent; font-size: 16px; margin-top: 10px; }
+  .ghost.primary { background: var(--ok); color: #062611; border-color: var(--ok); font-weight: 700; }
+  .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .thumbs figure { margin: 0; position: relative; }
+  .thumbs img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; display: block; }
+  .thumbs figcaption { font-size: 12px; color: var(--mute); margin-top: 2px; }
+  .thumbs .del { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); font-size: 16px; line-height: 28px; padding: 0; }
+  .empty { color: var(--mute); font-size: 14px; margin: 8px 0 0; }
+  .msg { font-size: 14px; color: var(--mute); margin: 10px 0 0; }
+  .msg.ok { color: var(--ok); } .msg.bad { color: var(--bad); }
+  footer { color: var(--mute); font-size: 12px; margin-top: 26px; }
+  footer a { color: var(--mute); }
+
+  /* ---------- cámara ---------- */
+  #cam { position: fixed; inset: 0; background: #000; display: none; z-index: 10; }
+  #cam.on { display: block; }
+  #cam video, #cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  #status { position: absolute; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top)); padding: 12px 14px; border-radius: 14px; background: rgba(20,17,15,.82); text-align: center; }
+  #status .ico { font-size: 30px; line-height: 1; display: block; margin-bottom: 4px; }
+  #status .what { font-size: 19px; font-weight: 700; display: block; }
+  #status .why { font-size: 13px; opacity: .85; display: block; margin-top: 3px; }
+  #prog { height: 6px; border-radius: 3px; background: rgba(255,255,255,.2); margin-top: 8px; overflow: hidden; display: none; }
+  #prog i { display: block; height: 100%; width: 0; background: #fff; transition: width .12s; }
+  #status.ok { background: rgba(20,90,50,.9); }
+  #status.bad { background: rgba(120,30,25,.88); }
+  #chips { margin-top: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+  #chips span { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: rgba(0,0,0,.35); font-weight: 400; }
+  #chips span.ok { color: var(--ok); } #chips span.bad { color: var(--bad); } #chips span.na { color: var(--mute); }
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; background: linear-gradient(transparent, rgba(0,0,0,.7)); }
+  #bar .side { width: 92px; padding: 10px 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.35); font-size: 14px; }
+  #count { text-align: center; font-size: 13px; color: #ddd; }
+  #shutter { width: 84px; height: 84px; border-radius: 50%; border: 5px solid #777; background: #444; padding: 0; position: relative; }
+  #shutter::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: #666; }
+  #shutter.ready { border-color: #fff; background: var(--ok); }
+  #shutter.ready::after { background: #fff; }
+  #shutter:disabled { opacity: .55; }
+  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  #toast { position: absolute; left: 16px; right: 16px; bottom: calc(130px + env(safe-area-inset-bottom)); padding: 12px 14px; border-radius: 12px; font-size: 15px; text-align: center; display: none; }
+  #toast.ok { display: block; background: rgba(20,90,50,.92); }
+  #toast.bad { display: block; background: rgba(120,30,25,.92); }
 </style>
 </head>
 <body>
+<main>
+  <h1>Captura de ECG</h1>
+  <p class="sub">La cámara solo deja sacar la foto cuando la grilla del papel muestra que va a servir.</p>
 
-<style>
-.top{background:
-  linear-gradient(var(--maj) 1.5px,transparent 1.5px) 0 0/50px 50px,
-  linear-gradient(90deg,var(--maj) 1.5px,transparent 1.5px) 0 0/50px 50px,
-  linear-gradient(var(--line) 1px,transparent 1px) 0 0/10px 10px,
-  linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/10px 10px,var(--bg);
-  border-bottom:3px solid var(--ink)}
-.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
-.hero{padding:28px 0 22px;display:grid;gap:10px}
-.hero h1{font-size:clamp(32px,5vw,50px);max-width:16ch;background:var(--bg);display:inline;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:0 6px}
-.hero p{margin:0;max-width:64ch;background:var(--bg);padding:4px 6px;font-size:17px}
-</style>
-<header class="top"><div class="wrap hero">
-  <div><h1>Captura de ECG: control de calidad</h1></div>
-  <p>Antes de digitalizar, cada foto tiene que pasar. Sacá varias fotos de la tira, una por tramo: cada una se valida apenas la sacás, sin aprendizaje automático, midiendo sobre la grilla del papel la escala, el foco, la inclinación y la luz.</p>
-</div></header>
+  <section class="card">
+    <div class="row">
+      <div><div class="label">ECG actual</div><div class="ecgid" id="ecgid">ECG-001</div></div>
+      <div style="text-align:right"><div class="label">Fotos</div><div class="ecgid" id="nfotos">0</div></div>
+    </div>
+    <div class="label" style="margin-top:12px">Formato del papel</div>
+    <div class="seg" id="layout">
+      <button data-l="tira" aria-pressed="true">Tira de un canal</button>
+      <button data-l="tramos" aria-pressed="false">Tramos pegados</button>
+      <button data-l="hoja" aria-pressed="false">Hoja de 12</button>
+    </div>
+  </section>
 
-<style>
-.stage{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-areas:"view panel" "ctrl panel";gap:0 24px;padding:24px 0;align-items:start}
-.stage>.vb{grid-area:view}.stage>.ctrl{grid-area:ctrl}.stage>aside{grid-area:panel}
-@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr);grid-template-areas:"view" "panel" "ctrl";gap:16px}}
-.view{position:relative;background:#111;border-radius:14px;overflow:hidden;aspect-ratio:4/3}
-.view canvas,.view video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.view video,#cv{display:none}
-#ov{touch-action:none;cursor:crosshair;outline:none}
-#ov:focus-visible{box-shadow:inset 0 0 0 3px var(--red)}
-.live-tag{position:absolute;left:12px;top:12px;background:var(--red);color:#fff;font-weight:700;font-size:13px;padding:4px 10px;border-radius:99px;display:none}
-.pmode{position:absolute;right:10px;top:10px;display:flex;background:rgba(0,0,0,.55);border-radius:10px;padding:3px;gap:2px}
-.pmode button{min-height:36px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#fff;font-size:14px}
-.pmode button[aria-pressed=true]{background:#fff;color:#1d1a1c}
-.extag{display:none;position:absolute;left:12px;top:12px;background:rgba(255,255,255,.92);color:#1d1a1c;font-weight:700;font-size:13px;padding:4px 10px;border-radius:99px}
-.diag{display:none;position:absolute;left:10px;right:10px;top:56px;padding:8px 12px;background:#d1263f;color:#fff;font-size:14px;border-radius:8px}
-.hint .tc{display:none}@media (hover:none){.hint .kb{display:none}.hint .tc{display:inline}}
-.hint{position:absolute;left:0;right:0;bottom:0;padding:8px 12px;font-size:13px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7));pointer-events:none}
-.bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-.bar input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
-.bar button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.fmt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px}
-.fmt span{color:var(--soft);font-size:14px;margin-right:4px}
-.fmt button{min-height:38px;font-size:14px;padding:0 12px;border-width:1px}
-.fmt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.roll{margin-top:16px;border-top:2px solid var(--ink);padding-top:10px}
-.rollhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.rollhead b{font-size:17px;margin-right:auto}
-.rollhead button{min-height:38px;font-size:14px;border-width:1px}
-.roll ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
-.roll li{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;align-items:center;padding:6px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;background:var(--card)}
-.roll li[aria-current=true]{border-color:var(--ink)}
-.roll li img{width:112px;height:72px;object-fit:cover;border-radius:6px;display:block}
-.roll li .st{font-weight:700}
-.roll li .st.ok{color:var(--ink)}.roll li .st.no{color:var(--red)}
-.roll li small{display:block;color:var(--soft);font-size:13px}
-.scenes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
-.scenes span{color:var(--soft);font-size:14px;margin-right:4px}
-.scenes button{min-height:38px;font-size:14px;padding:0 12px;border-width:1px}
-.scenes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.simctl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px 18px;margin-top:16px;padding:14px;border:1.5px solid var(--line);border-radius:12px}
-.simctl label{display:grid;gap:2px;font-size:13px;color:var(--soft)}
-.simctl label b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
-.simctl input[type=range]{width:100%;accent-color:var(--red);min-height:30px}
-.simctl .chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);min-height:36px}
-.simctl .chk input{width:20px;height:20px;accent-color:var(--red)}
-.simctl .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px}
-.note{margin-top:12px;font-size:14px;color:var(--soft);max-width:72ch}
-.note b{color:var(--ink)}
-.verdict{border-radius:14px;padding:18px 20px;background:var(--ink);color:var(--bg)}
-.verdict.bad{background:var(--red);color:#fff}
-.verdict h2{font-size:clamp(28px,3.4vw,40px)}
-.verdict p{margin:8px 0 0;font-size:17px}
-.checks{list-style:none;margin:14px 0 0;padding:0;border-top:2px solid var(--ink)}
-.checks li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:9px 2px;border-bottom:1px solid var(--line)}
-.checks .ic{font-weight:800;font-size:18px;text-align:center}
-.checks .ok .ic{color:var(--ink)}.checks .no .ic{color:var(--red)}.checks .na .ic{color:var(--amb)}
-.checks .val{font-variant-numeric:tabular-nums;color:var(--soft);font-size:14px;text-align:end}
-.checks .msg{grid-column:2/4;font-size:14px;color:var(--red);margin-top:-4px}
-.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
-.big div{border-top:4px solid var(--red);padding-top:6px}
-.big b{display:block;font-size:clamp(24px,3vw,32px);font-stretch:112%;line-height:1.1;font-variant-numeric:tabular-nums}
-.big small{color:var(--soft);font-size:13px}
-.truth{margin-top:18px}
-.truth h3{font-size:16px;margin:0 0 6px;font-stretch:108%}
-.truth table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
-.truth th,.truth td{text-align:start;padding:6px 4px;border-bottom:1px solid var(--line)}
-.truth th{font-weight:600;color:var(--soft);font-size:13px}
-.truth td:nth-child(n+2){text-align:end}
-.busy{opacity:.55}
-</style>
-<main class="wrap">
-<section class="stage">
-  <div class="vb">
-    <div class="view" id="view">
-      <video id="video" playsinline muted></video>
-      <canvas id="gl" width="1920" height="1440"></canvas>
-      <canvas id="ov" width="1920" height="1440" tabindex="0" aria-label="Vista de la cámara del celular simulada. Arrastrá para mover, Ctrl más arrastrar para inclinar, Alt más arrastrar para girar, rueda para acercarte, clic para enfocar."></canvas>
-      <canvas id="cv"></canvas>
-      <span class="live-tag" id="liveTag">EN VIVO</span>
-      <div class="diag" id="diag" role="alert"></div>
-      <span class="extag" id="exTag">Ejemplo sintético</span>
-      <div class="pmode" id="pmode" role="group" aria-label="Qué hace arrastrar"><button type="button" data-m="move" aria-pressed="true">Mover</button><button type="button" data-m="tilt" aria-pressed="false">Inclinar</button><button type="button" data-m="roll" aria-pressed="false">Girar</button></div>
-      <div class="hint" id="hint"><span class="kb">Arrastrar: mover · Ctrl + arrastrar: inclinar (sí / no) · Alt + arrastrar: girar · rueda: acercar · clic: enfocar · Shift + rueda: foco manual · espacio: disparar</span><span class="tc">Un dedo: lo que elijas arriba · dos dedos: pellizcá para acercar, desplazá para mover, torcé para girar · tocá para enfocar</span></div>
-    </div>
-  </div>
-  <div class="ctrl">
-    <div class="fmt" role="group" aria-label="Formato del ECG"><span>Formato:</span><button type="button" data-l="tira" aria-pressed="true">Tira de un canal</button><button type="button" data-l="tramos" aria-pressed="false">Tramos pegados en la HC</button><button type="button" data-l="hoja" aria-pressed="false">Hoja de 12 derivaciones</button></div>
-    <div class="bar">
-      <label class="btn pri">Sacar foto<input type="file" id="cam" accept="image/*" capture="environment"></label>
-      <label class="btn">Elegir imágenes<input type="file" id="pick" accept="image/*" multiple></label>
-      <button id="liveBtn" type="button">Cámara en vivo</button>
-      <button id="simBtn" type="button">Simulador 3D</button>
-    </div>
-    <div class="roll" id="roll" hidden>
-      <div class="rollhead"><b id="rollSum"></b><button type="button" id="copyAll">Copiar JSON de todas</button><button type="button" id="clearAll">Vaciar</button></div>
-      <ol id="rollList"></ol>
-    </div>
-    <div class="scenes" id="scenes" hidden><span>Escenas:</span></div>
-    <div class="simctl" id="simctl" hidden></div>
-    <p class="note" id="note">Sacá una foto por tramo de la tira. Cada una se valida apenas la sacás y queda en la lista: las que no pasan, las repetís. La tira tiene que cruzar la foto de un borde al otro. Conviene que cada foto se superponga un poco con la anterior.</p>
-  </div>
-  <aside id="panel">
-    <div class="verdict" id="verdict"><h2>Preparando…</h2><p></p></div>
-    <ul class="checks" id="checks"></ul>
-    <div class="big" id="big"></div>
-    <div class="truth" id="truth" hidden></div>
-  </aside>
-</section>
+  <section class="card" id="pre">
+    <label class="check"><input type="checkbox" id="c1"> Es un ECG ya informado por el médico de planta.</label>
+    <label class="check"><input type="checkbox" id="c2"> Tapé nombre, DNI, historia clínica y cama.</label>
+  </section>
+
+  <button class="big" id="open" disabled>Abrir cámara</button>
+  <p class="msg" id="openMsg">Marcá las dos casillas para abrir la cámara.</p>
+
+  <section class="card" style="margin-top:14px">
+    <div class="row"><b id="rollTitle">Fotos de ECG-001</b></div>
+    <div class="thumbs" id="thumbs"></div>
+    <p class="empty" id="empty">Todavía no hay fotos de este ECG.</p>
+    <button class="ghost primary" id="save" hidden>Guardar en Drive</button>
+    <button class="ghost" id="next" hidden>Terminé: pasar al siguiente ECG</button>
+    <p class="msg" id="saveMsg"></p>
+  </section>
+
+  <footer>
+    Las fotos se analizan en el celular y no se mandan a ningún lado hasta que tocás “Guardar en Drive”.
+    Control de calidad sin ML (FFT de la grilla del papel), versión <span id="ver"></span>.
+    · <a href="analisis.html">Herramienta de análisis</a>
+  </footer>
 </main>
 
-<style>
-.feas{border-top:3px solid var(--ink);padding:28px 0 8px}
-.feas h2{font-size:clamp(26px,3.2vw,36px);max-width:26ch}
-.win{margin:18px 0 6px;position:relative;height:56px}
-.win .axis{position:absolute;left:0;right:0;top:26px;height:4px;background:var(--line);border-radius:2px}
-.win .ok{position:absolute;top:18px;height:20px;background:var(--red);border-radius:4px}
-.win .lab{position:absolute;top:0;font-size:13px;color:var(--soft);transform:translateX(-50%);white-space:nowrap}
-.win .lab.b{top:42px}
-.feas .lead{font-size:20px;font-weight:700;font-stretch:108%;margin:10px 0 0;max-width:60ch}
-</style>
-<section class="wrap feas">
-  <h2>¿Es factible con un celular? La ventana de distancias</h2>
-  <p class="lead" id="feasLead"></p>
-  <div class="win" id="win"></div>
-  <div class="cols">
-    <div>
-      <h3>Lejos: la resolución</h3>
-      <div class="eq">Z_max = f_px / ρ_min<br>f_px = f / p<br>p = a / W</div>
-      <p class="sym">Z: distancia de la cámara al papel (mm). f: distancia focal (mm). a: ancho del sensor (mm). W: ancho de la foto (px). p: tamaño del píxel (mm). f_px: distancia focal en píxeles. ρ_min: px/mm mínimos que pide la digitalización.</p>
-      <p id="feasMax"></p>
-    </div>
-    <div>
-      <h3>Cerca: que la hoja entre</h3>
-      <div class="eq">Z_min = (L/2) / (m · tan(HFOV/2))<br>tan(HFOV/2) = a / (2f)</div>
-      <p class="sym">L: ancho de la hoja (297 mm, A4 apaisado). m: fracción del ancho de la imagen que ocupa el recuadro guía (0,92). HFOV: campo visual horizontal.</p>
-      <p id="feasMin"></p>
-    </div>
-    <div>
-      <h3>Foco y pulso: cuánto margen dan</h3>
-      <div class="eq">|Z − s_f| ≤ c_max · Z · (s_f − f) / (A · f)<br>c_max = 4 · σ_max · ρ · p</div>
-      <p class="sym">s_f: distancia de enfoque. A = f/N: diámetro de la apertura. c_max: círculo de confusión máximo en el sensor para que el desenfoque no pase de σ_max (un disco de diámetro c tiene σ = c/4).</p>
-      <div class="eq">t_max = √12 · σ_max · ρ / (f_px · ω)</div>
-      <p class="sym">ω: velocidad angular de la mano (rad/s), dividida por 4 con estabilizador óptico. Un barrido de largo L tiene σ = L/√12.</p>
-      <p id="feasDof"></p>
-    </div>
+<div id="cam">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="ov"></canvas>
+  <div id="flash"></div>
+  <div id="status"><span class="ico"></span><span class="what">Abriendo cámara…</span><span class="why"></span><div id="prog"><i></i></div><div id="chips"></div></div>
+  <div id="toast"></div>
+  <div id="bar">
+    <button class="side" id="close">Listo</button>
+    <div><button id="shutter" disabled aria-label="Sacar foto"></button><div id="count"></div></div>
+    <button class="side" id="focus">Enfocar</button>
   </div>
-</section>
-
-<style>
-.how{border-top:3px solid var(--ink);padding:28px 0 8px}
-.how h2{font-size:clamp(26px,3.2vw,36px);max-width:24ch}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;margin-top:20px}
-.cols h3{font-size:19px;margin:0 0 6px;font-stretch:108%}
-.cols p{margin:0 0 8px;max-width:62ch}
-.eq{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;background:var(--card);border-left:4px solid var(--red);padding:8px 12px;margin:8px 0;overflow-wrap:anywhere}
-.sym{font-size:14px;color:var(--soft);margin:0}
-.figs{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:20px;margin-top:24px;align-items:start}
-@media(max-width:700px){.figs{grid-template-columns:minmax(0,1fr)}}
-.figs canvas{width:100%;aspect-ratio:1;border-radius:10px;background:#000;display:block}
-.figs svg{width:100%;height:220px;display:block;background:var(--card);border-radius:10px}
-.cap{font-size:14px;color:var(--soft);margin:6px 0 0}
-</style>
-<section class="wrap how">
-  <h2>Cómo mide: la grilla es el patrón de calibración</h2>
-  <div class="figs">
-    <div><canvas id="spec" width="256" height="256"></canvas><p class="cap">Espectro del parche central (log). Los picos sobre dos ejes son la grilla; su distancia al centro da el período, su ángulo la rotación.</p></div>
-    <div><svg id="acf" role="img" aria-label="Autocorrelación de la grilla sobre un eje"></svg><p class="cap" id="acfcap">Autocorrelación R(τ) sobre un eje del parche central. El primer pico marcado es 1 mm y el grande, 5 mm.</p></div>
-  </div>
-  <div class="cols">
-    <div>
-      <h3>Escala: ρ en px/mm</h3>
-      <p>En 9 parches se calcula la FFT 2D. Sobre cada eje de la grilla se arma la autocorrelación por Wiener–Khinchin, con el espectro blanqueado para quedarse sólo con lo periódico:</p>
-      <div class="eq">R(τ) = Σ<sub>r</sub> E<sub>w</sub>(r) · cos(2π r τ / N) / w(τ)</div>
-      <p class="sym">E<sub>w</sub>(r): energía del espectro en el radio r sobre el eje, menos su mediana móvil. N: lado del parche (px). w(τ): autocorrelación de la ventana de Hann, que desesga R. τ: desplazamiento (px).</p>
-      <p>El período de 1 mm, τ<sub>1</sub>, es el paso más fino d tal que R tiene picos en todos los j·τ*/d, donde τ* es el máximo global (5 o 10 mm). Entonces ρ = τ<sub>1</sub> px/mm, y la frecuencia efectiva de la señal digitalizada es f<sub>eff</sub> = ρ<sub>foto</sub> · v, con v la velocidad del papel (mm/s).</p>
-    </div>
-    <div>
-      <h3>Nitidez: σ en milímetros</h3>
-      <p>Un desenfoque gaussiano de desvío σ multiplica cada frecuencia f por exp(−2π²σ²f²). Al comparar el 2.º armónico de la línea fina con su fundamental, se cancela todo lo que no es blur:</p>
-      <div class="eq">σ = √( −ln[(A<sub>2</sub>/A<sub>1</sub>) / R<sub>0</sub>] / (6π² f<sub>0</sub>²) ) / ρ</div>
-      <p class="sym">A<sub>1</sub>, A<sub>2</sub>: amplitudes del fundamental (f<sub>0</sub> = 1/ρ ciclos/px) y del 2.º armónico. R<sub>0</sub>: el cociente esperado sin blur, por el ancho de la línea y del píxel (sinc). El 6 sale de (2f<sub>0</sub>)² − f<sub>0</sub>² = 3f<sub>0</sub>², por 2π². Se mide por eje: si uno solo está borroso, la foto está movida.</p>
-    </div>
-    <div>
-      <h3>Inclinación: gradiente de escala</h3>
-      <p>Si el celular no está paralelo, el lado más cercano tiene más px/mm. En una cámara estenopeica la escala va como 1/Z² a lo largo del giro y 1/Z a lo ancho, así que la media de los dos ejes cambia 1,5 veces lo que cambia la profundidad:</p>
-      <div class="eq">sin φ = (Δρ/ρ) / (1,5 · 2 b · tan(FOV/2))</div>
-      <p class="sym">Δρ/ρ: diferencia relativa de escala entre los parches de un lado y del otro. b: separación entre esos parches como fracción del ancho de la imagen. FOV: campo visual de la cámara sobre ese eje.</p>
-      <p>La luz se mide aparte: el blanco del papel por bloques (percentil 90), su desuniformidad y la fracción de manchas saturadas. La curvatura del papel se ve como una escala mayor en los dos costados que en el centro: se mide sobre u = ρ^(−2/3), que es lineal en la profundidad si el papel está plano aunque esté inclinado.</p>
-    </div>
-    <div>
-      <h3>El simulador: óptica de verdad</h3>
-      <p>Cada píxel se calcula con trazado de rayos en la GPU. Rayos desde varios puntos de la apertura hacia el plano de foco dan el desenfoque de una lente delgada, y el círculo de confusión en el sensor sale solo:</p>
-      <div class="eq">c = A · f · |s − s_f| / (s · (s_f − f))</div>
-      <p class="sym">s: distancia al objeto. s_f: distancia de enfoque. A = f/N: apertura. f: distancia focal.</p>
-      <p>La exposición sigue al exposímetro incidente, t = N² · C / (E · S) (E en lux, C = 250, S = ISO 100), con un tope de 1/15 s: con poca luz sube el ISO y el ruido. El ruido es de disparo (√ electrones) más 2,5 e⁻ de lectura, sobre un pozo de 6000 e⁻. El brillo del papel térmico es una BRDF de microfacetas (GGX), la lámpara es de área y el celular proyecta su sombra.</p>
-    </div>
-  </div>
-</section>
-
-<style>
-.tune{border-top:3px solid var(--ink);margin-top:28px;padding:24px 0 48px}
-.tune summary{font-weight:800;font-size:22px;font-stretch:112%;cursor:pointer;min-height:44px;display:flex;align-items:center}
-.coef{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px 20px;margin:16px 0}
-.coef label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
-.coef input{font:16px Archivo,sans-serif;padding:8px 10px;border:1.5px solid var(--soft);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px}
-.json pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:13px;max-height:360px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-</style>
-<section class="wrap tune">
-  <details>
-    <summary>Coeficientes ajustables</summary>
-    <p class="note">Son los umbrales de la etapa 1 del pipeline. Los valores por defecto son una propuesta para calibrar con las fotos de Sol. Quedan guardados en este navegador.</p>
-    <div class="coef" id="coef"></div>
-    <div class="row"><button id="reset" type="button">Restaurar valores</button></div>
-  </details>
-  <details class="json" style="margin-top:18px">
-    <summary>Métricas de la última foto (JSON)</summary>
-    <div class="row" style="margin:10px 0"><button id="copy" type="button">Copiar JSON</button><a class="btn" id="dl" href="#" style="display:none;text-decoration:none">Descargar foto + JSON</a><span id="copied" class="note" style="margin:0"></span></div>
-    <pre><code id="json"></code></pre>
-  </details>
-</section>
+</div>
 
 <script>
 /* ECGQC — control de calidad de captura para fotos de ECG en papel.
@@ -584,834 +443,247 @@ const ECGQC = (() => {
 })();
 
 
-</script>
-<script>
-// ===================== Simulador POV: render físico en WebGL2 =====================
-// Unidades: milímetros. Mesa en z = 0; ECG apaisado de 297 × 210 mm centrado en el origen; x a la derecha, y hacia arriba de la hoja, z hacia el techo.
-const SIM = (() => {
-  const VS = `#version 300 es
-  const vec2 P[3] = vec2[3](vec2(-1.,-1.), vec2(3.,-1.), vec2(-1.,3.));
-  void main(){ gl_Position = vec4(P[gl_VertexID], 0., 1.); }`;
-  const FS = `#version 300 es
-  precision highp float;
-  uniform vec2 uRes; uniform vec3 uCam, uR, uU, uF; uniform vec2 uTan;
-  uniform float uFocus, uAp; uniform vec2 uMot; uniform float uSeed; uniform int uNS;
-  uniform vec4 uPaper; uniform sampler2D uInk; uniform float uInkRho;
-  uniform vec3 uLampC; uniform vec2 uLampH; uniform float uLampL;
-  uniform float uAmb, uFlashI, uRough, uGloss;
-  uniform vec3 uPhC; uniform vec2 uPhH;
-  uniform float uGainE, uFW, uRead, uISO;
-  out vec4 outColor;
-  const float PI = 3.14159265;
-  float h12(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-  // integral de la función indicadora de líneas de ancho w cada P mm, y su cobertura filtrada por una caja de ancho fw
-  float Fi(float x, float P, float w){ float k = floor((x + .5*w) / P); float r = x + .5*w - k*P; return k*w + min(r, w); }
-  float cov(float x, float P, float w, float fw){ fw = max(fw, 1e-3); return clamp((Fi(x + .5*fw, P, w) - Fi(x - .5*fw, P, w)) / fw, 0., 1.); }
-  vec3 lin(vec3 c){ return pow(c, vec3(2.2)); }
-  // papel: z = z0 + k·x² (bordes levantados), recortado a ±semiancho, ±semialto
-  bool hitPaper(vec3 ro, vec3 rd, out float t){
-    float k = uPaper.w, a = k*rd.x*rd.x, b = 2.*k*ro.x*rd.x - rd.z, c = k*ro.x*ro.x + uPaper.z - ro.z, r1, r2;
-    if (abs(a) < 1e-12) { if (abs(b) < 1e-12) return false; r1 = -c / b; r2 = -1.; }
-    else { float D = b*b - 4.*a*c; if (D < 0.) return false; float q = -.5*(b + (b < 0. ? -1. : 1.)*sqrt(D)); r1 = q / a; r2 = c / q; if (r1 > r2) { float t2 = r1; r1 = r2; r2 = t2; } }   // forma estable: sin cancelación cuando a → 0
-    for (int i = 0; i < 2; i++) { float tt = i == 0 ? r1 : r2; if (tt > 0.) { vec3 p = ro + rd*tt; if (abs(p.x) <= uPaper.x && abs(p.y) <= uPaper.y) { t = tt; return true; } } }
-    return false;
-  }
-  vec3 deskAlb(vec3 p){ float g = .5 + .5*sin(p.y*.09 + 3.*sin(p.x*.004) + 1.7*sin(p.y*.013)); return lin(vec3(.47,.36,.27)) * (.82 + .18*g); }
-  vec3 paperAlb(vec3 p, float fw){
-    float W = 2.*uPaper.x, H = 2.*uPaper.y, gx = p.x + uPaper.x, gy = uPaper.y - p.y;
-    vec3 col = lin(vec3(.98,.97,.955));
-    if (gx > 5. && gx < W - 5. && gy > 22. && gy < H - 6.) {
-      float x = gx - 5., y = gy - 22.;
-      float m = 1. - (1. - cov(x, 1., .1, fw)) * (1. - cov(y, 1., .1, fw));
-      float M = 1. - (1. - cov(x, 5., .2, fw)) * (1. - cov(y, 5., .2, fw));
-      col = mix(col, lin(vec3(.949,.698,.698)), m); col = mix(col, lin(vec3(.886,.471,.486)), M);
-    }
-    float a = textureLod(uInk, vec2(gx/W, gy/H), log2(max(fw*uInkRho, 1.))).a;
-    return mix(col, lin(vec3(.08,.08,.1)), a);
-  }
-  vec3 albedo(vec3 ro, vec3 rd, float fw){
-    float tp; bool onp = hitPaper(ro, rd, tp); float td = rd.z < 0. ? -ro.z/rd.z : 1e9;
-    if (onp && tp < td) return paperAlb(ro + rd*tp, fw);
-    if (td < 1e8) return deskAlb(ro + rd*td);
-    return vec3(.05);
-  }
-  bool shadowed(vec3 p, vec3 L){            // el celu como rectángulo opaco entre el papel y la luz
-    vec3 d = L - p; float den = dot(d, uF); if (abs(den) < 1e-6) return false;
-    float s = dot(uPhC - p, uF) / den; if (s <= 0. || s >= 1.) return false;
-    vec3 x = p + d*s - uPhC; return abs(dot(x, uR)) < uPhH.x && abs(dot(x, uU)) < uPhH.y;
-  }
-  float ggx(vec3 n, vec3 l, vec3 v, float a){   // microfacetas GGX (a = rugosidad²), Fresnel de Schlick (F0 = 0,04), Smith–Schlick
-    vec3 h = normalize(l + v); float nl = max(dot(n,l), 1e-3), nv = max(dot(n,v), 1e-3), nh = max(dot(n,h), 0.), vh = max(dot(v,h), 0.);
-    float a2 = a*a, dd = nh*nh*(a2 - 1.) + 1., D = a2 / (PI*dd*dd), k = a*.5;
-    float G = (nl/(nl*(1.-k)+k)) * (nv/(nv*(1.-k)+k)), Fr = .04 + .96*pow(clamp(1. - vh, 0., 1.), 5.);   // pow de base negativa da NaN en GLSL
-    return D*Fr*G / (4.*nl*nv);
-  }
-  vec3 shade(vec3 p, vec3 n, vec3 a, bool paper, vec3 v, vec2 pix){
-    float Ed = uAmb, Sp = 0., j1 = h12(pix + uSeed*1.3), j2 = h12(pix.yx + uSeed*2.1), dA = 4.*uLampH.x*uLampH.y/8.;
-    for (int i = 0; i < 4; i++) for (int k = 0; k < 2; k++) {
-      vec3 L = uLampC + vec3(((float(i) + fract(j1 + float(k)*.37))/4.*2. - 1.)*uLampH.x, ((float(k) + fract(j2 + float(i)*.61))/2.*2. - 1.)*uLampH.y, 0.);
-      vec3 l = L - p; float r2 = dot(l,l); l *= inversesqrt(r2);
-      float cs = dot(n,l), cl = l.z;
-      if (cs <= 0. || cl <= 0. || shadowed(p, L)) continue;
-      Ed += uLampL*cs*cl*dA/r2;
-    }
-    if (paper) {   // especular de la lámpara: dirección al punto del tubo más cercano al reflejo, rugosidad ensanchada por su tamaño angular
-      vec3 rv = reflect(-v, n); float tr = (uLampC.z - p.z) / max(rv.z, 1e-3);
-      vec3 q = p + rv*tr, Lc = vec3(clamp(q.x, uLampC.x - uLampH.x, uLampC.x + uLampH.x), clamp(q.y, uLampC.y - uLampH.y, uLampC.y + uLampH.y), uLampC.z);
-      vec3 l = Lc - p; float r2 = dot(l,l); l *= inversesqrt(r2);
-      float a0 = uRough*uRough, a1 = min(1., a0 + min(uLampH.x, uLampH.y)/sqrt(r2)), cs = max(dot(n,l), 0.);
-      float Etot = uLampL*cs*max(l.z, 0.)*4.*uLampH.x*uLampH.y/r2;
-      Sp += Etot*ggx(n, l, v, a1)*(a0/a1)*(a0/a1)*(shadowed(p, Lc) ? 0. : 1.);
-    }
-    if (uFlashI > 0.) { vec3 l = uCam - p; float r2 = dot(l,l); l *= inversesqrt(r2); float cs = max(dot(n,l), 0.);
-      float E = uFlashI*cs*max(dot(-l, uF), 0.)/r2; Ed += E; if (paper) Sp += E*ggx(n, l, v, uRough*uRough); }
-    return a*Ed/PI + vec3(uGloss*Sp);
-  }
-  void main(){
-    vec2 pix = gl_FragCoord.xy, ndc = pix/uRes*2. - 1.;
-    vec3 dc = normalize(uF + ndc.x*uTan.x*uR + ndc.y*uTan.y*uU);
-    float tp; bool onp = hitPaper(uCam, dc, tp); float td = dc.z < 0. ? -uCam.z/dc.z : 1e9;
-    bool paper = onp && tp < td; float t0 = paper ? tp : td;
-    vec3 p0 = uCam + dc*t0, n0 = paper ? normalize(vec3(-2.*uPaper.w*p0.x, 0., 1.)) : vec3(0.,0.,1.);
-    // huella del píxel sobre la superficie y desenfoque en el plano objeto: prefiltro de cada muestra
-    float fp = t0*(2.*uTan.x/uRes.x)/max(abs(dot(dc, n0)), .2), s = t0*dot(dc, uF);
-    float coc = 2.*uAp*abs(s - uFocus)/uFocus, mot = length(uMot)*s;
-    float fw = fp + (coc + mot)/sqrt(float(uNS));
-    // lente delgada: muestras sobre la apertura hacia el punto de foco; movimiento durante la exposición
-    vec3 fpnt = uCam + dc*(uFocus/dot(dc, uF));
-    float rot = h12(pix + uSeed)*6.2831853, tj = h12(pix*1.7 + uSeed*3.1);
-    vec3 acc = vec3(0.);
-    for (int i = 0; i < 32; i++) { if (i >= uNS) break;
-      float fi = float(i) + .5, rr = sqrt(fi/float(uNS)), th = fi*2.3999632 + rot;
-      vec3 ro = uCam + (rr*cos(th)*uR + rr*sin(th)*uU)*uAp;
-      float ts = fract(fi*.6180339 + tj) - .5;
-      vec3 rd = normalize(normalize(fpnt - ro) + ts*(uMot.x*uR + uMot.y*uU));
-      acc += albedo(ro, rd, fw);
-    }
-    acc /= float(uNS);
-    vec3 L = shade(p0, n0, acc, paper, -dc, pix);
-    // sensor: electrones, ruido de disparo y de lectura, pozo lleno, ganancia ISO, gamma
-    vec3 e = L*uGainE, nz;
-    for (int c = 0; c < 3; c++) { float u1 = max(h12(pix + vec2(float(c)*17.3, uSeed*7.7)), 1e-6), u2 = h12(pix + vec2(uSeed*3.3, float(c)*5.1 + .5)); nz[c] = sqrt(-2.*log(u1))*cos(6.2831853*u2); }
-    e = e + sqrt(max(e, 0.))*nz + uRead*nz.yzx;
-    vec3 v = clamp(min(e, uFW)/uFW*uISO, 0., 1.);
-    outColor = vec4(pow(v, vec3(1./2.2)), 1.);
-  }`;
-
-  // ---------- vectores ----------
-  const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
-  const add = (a, b, s = 1) => [a[0] + b[0]*s, a[1] + b[1]*s, a[2] + b[2]*s];
-  const scl = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
-  const nrm = a => scl(a, 1 / Math.hypot(...a));
-  const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
-  const rotv = (v, k, t) => { const c = Math.cos(t), s = Math.sin(t), kv = cross(k, v), kd = dot(k, v); return [v[0]*c + kv[0]*s + k[0]*kd*(1-c), v[1]*c + kv[1]*s + k[1]*kd*(1-c), v[2]*c + kv[2]*s + k[2]*kd*(1-c)]; };
-  const D2R = Math.PI / 180;
-
-  // ---------- estado ----------
-  const BASE = { lux: 500, ambFrac: 0.3, lampX: 0, lampY: 900, lampZ: 1650, lampL: 600, flash: false, gloss: 1, rough: 0.35, lift: 0,
-    tremor: 0.6, ois: true, af: false, f: 6, N: 1.8, sw: 7.8, photoW: 4000 };
-  const S = Object.assign({}, BASE);
-  const cam = { P: [0, 0, 300], R: [1, 0, 0], U: [0, 1, 0], F: [0, 0, -1], focus: 300 };
-  function setPose(x, y, z, yaw = 0, pitch = 0, roll = 0, focus) {
-    cam.P = [x, y, z]; cam.R = [1, 0, 0]; cam.U = [0, 1, 0]; cam.F = [0, 0, -1];
-    turnUp(pitch * D2R); rollCam(roll * D2R);
-    if (yaw) for (const k of ['R', 'U', 'F']) cam[k] = rotv(cam[k], [0, 0, 1], yaw * D2R);
-    cam.focus = focus || centerDepth() || z;
-  }
-  function ortho() { cam.F = nrm(cam.F); cam.R = nrm(add(cam.R, cam.F, -dot(cam.R, cam.F))); cam.U = cross(cam.R, cam.F); }   // R × F = U (como en la pose inicial)
-  function turnRight(a) { const F = cam.F, R = cam.R; cam.F = add(scl(F, Math.cos(a)), R, Math.sin(a)); cam.R = add(scl(R, Math.cos(a)), F, -Math.sin(a)); }
-  function turnUp(a) { const F = cam.F, U = cam.U; cam.F = add(scl(F, Math.cos(a)), U, Math.sin(a)); cam.U = add(scl(U, Math.cos(a)), F, -Math.sin(a)); }
-  function rollCam(a) { cam.R = rotv(cam.R, cam.F, a); cam.U = rotv(cam.U, cam.F, a); }
-
-  // óptica derivada
-  const optics = () => {
-    const tanX = S.sw / 2 / S.f, pitch = S.sw / S.photoW;           // tan(HFOV/2); tamaño de píxel de la foto (mm)
-    return { tanX, tanY: tanX * 0.75, pitch, fpx: S.f / pitch, A: S.f / S.N, hfov: 2 * Math.atan(tanX) / D2R };
-  };
-  // intersección (misma geometría que el shader)
-  const halfW = 148.5, halfH = 105;
-  const kCurv = () => S.lift / (halfW * halfW);
-  function hit(ro, rd) {
-    const k = kCurv(), a = k*rd[0]*rd[0], b = 2*k*ro[0]*rd[0] - rd[2], c = k*ro[0]*ro[0] + 0.1 - ro[2];
-    let roots = [];
-    if (Math.abs(a) < 1e-12) { if (Math.abs(b) > 1e-12) roots = [-c / b]; } else { const D = b*b - 4*a*c; if (D >= 0) { const q = -0.5 * (b + Math.sign(b || 1) * Math.sqrt(D)); roots = [q / a, c / q].sort((x, y) => x - y); } }
-    const td = rd[2] < 0 ? -ro[2] / rd[2] : Infinity;
-    for (const t of roots) if (t > 0) { const p = add(ro, rd, t); if (Math.abs(p[0]) <= halfW && Math.abs(p[1]) <= halfH && t < td) return { t, p, paper: true, n: nrm([-2*k*p[0], 0, 1]) }; }
-    return isFinite(td) ? { t: td, p: add(ro, rd, td), paper: false, n: [0, 0, 1] } : null;
-  }
-  const rayAt = (nx, ny) => { const o = optics(); return nrm(add(add(cam.F, cam.R, nx * o.tanX), cam.U, ny * o.tanY)); };
-  function centerDepth() { const h = hit(cam.P, cam.F); return h ? h.t : null; }
-  // iluminancia (lux) en un punto, sin sombra: lámpara de área + ambiente + flash
-  const lamp = () => ({ C: [S.lampX, S.lampY, S.lampZ], H: [S.lampL / 2, Math.max(30, 0.15 * S.lampL)] });   // semilargo, semiancho
-  function lampE(p, n, L = 1) { const { C, H } = lamp(); let E = 0; const nx = 12, ny = 4, dA = 4*H[0]*H[1]/(nx*ny);
-    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const Lp = [C[0] + ((i + .5)/nx*2 - 1)*H[0], C[1] + ((j + .5)/ny*2 - 1)*H[1], C[2]];
-      const l = add(Lp, p, -1), r2 = dot(l, l), u = scl(l, 1 / Math.sqrt(r2)), cs = dot(n, u), cl = u[2]; if (cs > 0 && cl > 0) E += L*cs*cl*dA/r2; }
-    return E; }
-  const lampRadiance = () => S.lux * (1 - S.ambFrac) / lampE([S.lampX, S.lampY, 0], [0, 0, 1]);
-  const FLASH_I = 1500 * 300 * 300;     // flash: 1500 lux a 30 cm en el eje
-  function exposure() {
-    const h = hit(cam.P, cam.F) || { p: [0, 0, 0], n: [0, 0, 1], t: 300 };
-    const Lr = lampRadiance(), Eamb = S.lux * S.ambFrac, Elamp = lampE(h.p, h.n, Lr);
-    let Ef = 0; if (S.flash) { const l = add(cam.P, h.p, -1), r2 = dot(l, l); Ef = FLASH_I * Math.max(0, dot(h.n, scl(l, 1/Math.sqrt(r2)))) / r2; }
-    const E = Eamb + Elamp + Ef;
-    // exposímetro incidente: t = N²·C / (E·S), C = 250, S = ISO 100
-    const tNeed = S.N * S.N * 250 / (E * 100), tMax = 1 / 15, t = Math.min(tNeed, tMax);
-    const iso = Math.min(32, tNeed / t), FW = 6000;
-    return { E, Ef, Eamb: Eamb + Elamp, t, tNeed, iso: 100 * iso, gainE: 0.72 * FW * Math.PI / (0.92 * E) * (t / tNeed), isoGain: iso, FW, Lr,
-      tMotion: S.flash ? t * (Eamb + Elamp) / E : t };
-  }
-
-  // ---------- WebGL ----------
-  let gl, prog, loc = {}, inkTex, inkRho = 8, fbo = null;
-  function inkCanvas(rho) {
-    const W = Math.round(297 * rho), H = Math.round(210 * rho), c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d'); g.fillStyle = '#000'; g.strokeStyle = '#000'; g.lineJoin = 'round';
-    g.font = `600 ${3.2 * rho}px Archivo, sans-serif`;
-    g.fillText('25 mm/s   10 mm/mV   0,05–150 Hz', 8 * rho, 9 * rho);
-    g.globalAlpha = 0.55; for (const [x, w] of [[8, 60], [80, 45], [140, 70], [225, 60]]) g.fillRect(x * rho, 13 * rho, w * rho, 3 * rho); g.globalAlpha = 1;
-    const names = [['I', 'aVR', 'V1', 'V4'], ['II', 'aVL', 'V2', 'V5'], ['III', 'aVF', 'V3', 'V6'], ['II']];
-    const amp = [[1, -0.8, -0.4, 1.4], [1.3, 0.5, 0.2, 1.2], [0.4, 0.9, 0.7, 1]];
-    const beat = ph => 0.12*Math.exp(-(((ph - 0.16)/0.035)**2)) - 0.1*Math.exp(-(((ph - 0.28)/0.01)**2)) + Math.exp(-(((ph - 0.3)/0.012)**2)) - 0.25*Math.exp(-(((ph - 0.325)/0.012)**2)) + 0.28*Math.exp(-(((ph - 0.56)/0.05)**2));
-    g.lineWidth = 0.3 * rho;
-    const x0 = 10, x1 = 292, rowH = (204 - 22) / 4;
-    for (let r = 0; r < 4; r++) {
-      const yb = 22 + (r + 0.62) * rowH;                       // línea de base de la fila (mm)
-      g.beginPath();
-      // pulso de calibración de 1 mV: 10 mm de alto, 5 mm de ancho
-      g.moveTo(5 * rho, yb * rho); g.lineTo(6 * rho, yb * rho); g.lineTo(6 * rho, (yb - 10) * rho); g.lineTo(11 * rho, (yb - 10) * rho); g.lineTo(11 * rho, yb * rho);
-      for (let xm = 12; xm < x1; xm += 0.25) { const col = r < 3 ? Math.min(3, Math.floor((xm - 12) / ((x1 - 12) / 4))) : 0, a = r < 3 ? amp[r][col] : 1.3;
-        const t = (xm - 12) / 25, ph = (t % 0.83) / 0.83; g.lineTo(xm * rho, (yb - a * beat(ph) * 10) * rho); }
-      g.stroke();
-      names[r].forEach((nm, i) => g.fillText(nm, (14 + i * (x1 - 12) / 4) * rho, (yb - 9) * rho));
-    }
-    return c;
-  }
-  function init(canvas) {
-    gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true });
-    if (!gl) return false;
-    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-    prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-    gl.useProgram(prog);
-    for (const n of ['uRes','uCam','uR','uU','uF','uTan','uFocus','uAp','uMot','uSeed','uNS','uPaper','uInk','uInkRho','uLampC','uLampH','uLampL','uAmb','uFlashI','uRough','uGloss','uPhC','uPhH','uGainE','uFW','uRead','uISO']) loc[n] = gl.getUniformLocation(prog, n);
-    inkTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, inkTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, inkCanvas(inkRho));
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.uniform1i(loc.uInk, 0); gl.uniform1f(loc.uInkRho, inkRho);
-    gl.bindVertexArray(gl.createVertexArray());
-    return true;
-  }
-  // movimiento angular (rad/s): temblor de la mano (con o sin OIS) + lo que movés el mouse
-  let omegaMouse = 0, shakeDir = 0;
-  function render(w, h, ns, seed, ex) {
-    const o = optics();
-    gl.viewport(0, 0, w, h);
-    gl.uniform2f(loc.uRes, w, h); gl.uniform3fv(loc.uCam, cam.P); gl.uniform3fv(loc.uR, cam.R); gl.uniform3fv(loc.uU, cam.U); gl.uniform3fv(loc.uF, cam.F);
-    gl.uniform2f(loc.uTan, o.tanX, o.tanY); gl.uniform1f(loc.uFocus, cam.focus); gl.uniform1f(loc.uAp, o.A / 2);
-    const om = S.tremor * D2R * (S.ois ? 0.25 : 1) + omegaMouse, ang = om * ex.tMotion;
-    gl.uniform2f(loc.uMot, ang * Math.cos(shakeDir), ang * Math.sin(shakeDir));
-    gl.uniform1f(loc.uSeed, seed); gl.uniform1i(loc.uNS, ns);
-    gl.uniform4f(loc.uPaper, halfW, halfH, 0.1, kCurv());
-    const L = lamp(); gl.uniform3fv(loc.uLampC, L.C); gl.uniform2fv(loc.uLampH, L.H); gl.uniform1f(loc.uLampL, ex.Lr);
-    gl.uniform1f(loc.uAmb, S.lux * S.ambFrac); gl.uniform1f(loc.uFlashI, S.flash ? FLASH_I : 0); gl.uniform1f(loc.uRough, S.rough); gl.uniform1f(loc.uGloss, S.gloss);
-    // el celu: 160 × 76 mm, con la cámara cerca de un extremo (el cuerpo se extiende hacia la izquierda de la imagen)
-    gl.uniform3fv(loc.uPhC, add(cam.P, cam.R, -55)); gl.uniform2f(loc.uPhH, 80, 38);
-    gl.uniform1f(loc.uGainE, ex.gainE); gl.uniform1f(loc.uFW, ex.FW); gl.uniform1f(loc.uRead, 2.5); gl.uniform1f(loc.uISO, ex.isoGain);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, inkTex);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    return { ang };
-  }
-  function read(w, h) {
-    const buf = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
-    const out = new Uint8ClampedArray(w * h * 4), row = w * 4;
-    for (let y = 0; y < h; y++) out.set(buf.subarray((h - 1 - y) * row, (h - y) * row), y * row);
-    return new ImageData(out, w, h);
-  }
-  function renderPhoto(seed) {
-    const o = optics(), maxS = Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), gl.getParameter(gl.MAX_VIEWPORT_DIMS)[0]);
-    const w = Math.min(S.photoW, maxS), h = Math.round(w * 0.75);
-    if (!fbo) fbo = { f: gl.createFramebuffer(), r: gl.createRenderbuffer(), w: 0, h: 0 };
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.f);
-    if (fbo.w !== w || fbo.h !== h) { gl.bindRenderbuffer(gl.RENDERBUFFER, fbo.r); gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, fbo.r); fbo.w = w; fbo.h = h; }
-    const ex = exposure(); shakeDir = Math.random() * 2 * Math.PI;
-    const r = render(w, h, 24, seed, ex), img = read(w, h);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    return { img, ex, ang: r.ang, scale: w / S.photoW };
-  }
-  // verdad del simulador en el centro de la imagen
-  function truth(ex, ang) {
-    const o = optics(), h = hit(cam.P, cam.F); if (!h) return null;
-    const Z = h.t, tilt = Math.acos(Math.min(1, Math.abs(dot(cam.F, h.n)))) / D2R;
-    const rho = o.fpx * (1 + Math.cos(tilt * D2R)) / (2 * Z);
-    const csens = o.A * S.f * Math.abs(Z - cam.focus) / (Z * Math.max(1e-3, cam.focus - S.f));      // diámetro del círculo de confusión en el sensor (mm)
-    const sDef = csens / o.pitch / 4 / rho;                                                          // disco de diámetro c → σ = c/4
-    const sMot = o.fpx * ang / Math.sqrt(12) / rho;                                                  // barrido de largo L → σ = L/√12
-    const X = [1, 0, 0]; let rot = Math.atan2(dot(X, cam.U), dot(X, cam.R)) / D2R; rot = ((rot % 90) + 90) % 90; if (rot >= 45) rot -= 90;
-    return { Z, tilt, rho, sDef, sMot, sTot: Math.hypot(sDef, sMot), rot, lift: S.lift, t: ex.t, iso: ex.iso, focus: cam.focus };
-  }
-  return { S, BASE, cam, init, render, read, renderPhoto, exposure, truth, optics, hit, rayAt, centerDepth, setPose, turnRight, turnUp, rollCam, ortho,
-    get omegaMouse() { return omegaMouse; }, set omegaMouse(v) { omegaMouse = v; }, newShake() { shakeDir = Math.random() * 2 * Math.PI; },
-    add, scl, nrm, dot, cross, rotv, D2R };
-})();
 
 </script>
 <script>
-{
+'use strict';
 const $ = id => document.getElementById(id);
-const cv = $('cv'), ctx = cv.getContext('2d'), video = $('video'), glc = $('gl'), ov = $('ov'), octx = ov.getContext('2d');
-const work = document.createElement('canvas'), wctx = work.getContext('2d', { willReadFrequently: true });
-const LABELS = {
-  ratio: ['Relación grilla mayor/menor', 1], lineWidthMm: ['Ancho de la línea fina (mm)', 0.01], gridMinDb: ['Prominencia mínima de la grilla (dB)', 1],
-  minGridPatches: ['Parches con grilla (de 9)', 1], sigmaMaxMm: ['Desenfoque máximo σ (mm)', 0.01], rhoMin: ['Resolución mínima de la foto (px/mm)', 0.5],
-  speed: ['Velocidad del papel (mm/s)', 1], tiltMaxDeg: ['Inclinación máxima (°)', 0.5], curvMax: ['Curvatura máxima del papel', 0.005], rotMaxDeg: ['Rotación máxima (°)', 0.5],
-  fovDeg: ['Campo visual, lado largo (°)', 1], lightNonUnifMax: ['Desuniformidad de luz máxima (0–1)', 0.05], glareMaxPct: ['Reflejo máximo (% de la hoja)', 0.5],
-  whiteMin: ['Blanco mínimo del papel (0–255)', 5], stableFrames: ['Cuadros seguidos para disparar', 1]
-};
-const KEY = 'ecgqc-coef-v1';
-let coef = Object.assign({}, ECGQC.DEFAULTS);
-try { Object.assign(coef, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
-const saveCoef = () => { try { localStorage.setItem(KEY, JSON.stringify(coef)); } catch (e) {} };
-function renderCoef() {
-  $('coef').innerHTML = Object.entries(LABELS).map(([k, [l, st]]) => `<label>${l}<input type="number" step="${st}" id="c_${k}" value="${coef[k]}"></label>`).join('');
-  for (const k of Object.keys(LABELS)) $('c_' + k).addEventListener('change', e => { const v = parseFloat(e.target.value); if (isFinite(v)) { coef[k] = v; saveCoef(); afterCoef(); } });
-}
-const afterCoef = () => { updateFeas(); if (mode === 'still' && last) runStill(last.img, last.source, last.photoScale, last.bitmap, last.truth); };
-renderCoef();
-$('reset').onclick = () => { coef = Object.assign({}, ECGQC.DEFAULTS); saveCoef(); renderCoef(); afterCoef(); };
-let framed = true; try { framed = window.self !== window.top; } catch (e) {}
-const fmt = (x, d = 1) => x === null || x === undefined || !isFinite(x) ? '—' : (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toFixed(d).replace('.', ',');
+const APPV = '1.0';
+$('ver').textContent = APPV + ' · qc ' + ECGQC.version;
 
-// ---------- modos: simulador, foto fija, cámara en vivo ----------
-let mode = 'sim';
-function show(m) {
-  mode = m;
-  for (const el of [glc, ov]) el.style.display = m === 'sim' ? 'block' : 'none';
-  cv.style.display = m === 'sim' ? 'none' : 'block';
-  $('hint').style.display = $('pmode').style.display = m === 'sim' ? '' : 'none';
-  $('simctl').hidden = $('scenes').hidden = m !== 'sim';
-  $('simBtn').setAttribute('aria-pressed', m === 'sim');
-  $('simBtn').textContent = m === 'sim' ? 'Cerrar simulador' : 'Simulador 3D';
-  $('exTag').style.display = m === 'still' && last && last.example ? 'block' : 'none';
-  if (m !== 'sim') $('truth').hidden = !(last && last.truth);
-}
+// ---------- estado (se guarda en el celular para no perder nada si se cierra la página) ----------
+const st = { n: 1, layout: 'tira', fotos: [] };   // fotos: {name, blob, url, qc, t}
+const pad = n => String(n).padStart(3, '0');
+const ecgName = () => 'ECG-' + pad(st.n);
+function saveMeta() { try { localStorage.setItem('ecgcap', JSON.stringify({ n: st.n, layout: st.layout })); } catch (e) {} }
+try { const s = JSON.parse(localStorage.getItem('ecgcap') || '{}'); if (s.n) st.n = s.n; if (s.layout) st.layout = s.layout; } catch (e) {}
 
-// ---------- dibujo de una foto fija ----------
-function drawFrame(src, m, sw, sh) {
-  const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
-  cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
-  const s = Math.min(cv.width / sw, cv.height / sh), ox = (cv.width - sw * s) / 2, oy = (cv.height - sh * s) / 2;
-  ctx.clearRect(0, 0, cv.width, cv.height);
-  if (src) ctx.drawImage(src, ox, oy, sw * s, sh * s);
-  drawMarks(ctx, m, sw, sh, s, ox, oy, dpr);
-}
-function drawMarks(g, m, sw, sh, s, ox, oy, dpr) {
-  const layout0 = (m && m.layout) || (mode === 'sim' ? 'hoja' : coef.layout), layout = layout0 === 'tramos' ? 'tramos' : layout0;
-  g.setLineDash([10 * dpr, 8 * dpr]); g.lineWidth = 2 * dpr; g.strokeStyle = 'rgba(255,255,255,.85)';
-  if (layout === 'tramos') { /* sin guía: los tramos pueden estar en cualquier lugar de la hoja */ }
-  else if (layout === 'tira') {           // guía: una banda que cruza la foto de borde a borde
-    const bh = sh * 0.42, y0 = (sh - bh) / 2;
-    g.beginPath(); g.moveTo(ox, oy + y0 * s); g.lineTo(ox + sw * s, oy + y0 * s); g.moveTo(ox, oy + (y0 + bh) * s); g.lineTo(ox + sw * s, oy + (y0 + bh) * s); g.stroke();
-  } else { const gw = sw * 0.92, gh = Math.min(sh * 0.92, gw * 210 / 297); g.strokeRect(ox + (sw - gw) / 2 * s, oy + (sh - gh) / 2 * s, gw * s, gh * s); }
-  g.setLineDash([]);
-  if (!m) return;
-  g.font = `600 ${Math.max(11, 12 * dpr)}px Archivo, sans-serif`;
-  for (const p of m.patches) {
-    const x = ox + p.x0 * s, y = oy + p.y0 * s, w = p.n * s;
-    const col = p.ok ? '#1d1a1c' : p.grid ? '#d1263f' : '#ffb547';
-    g.lineWidth = 3 * dpr; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeRect(x, y, w, w);
-    g.lineWidth = 2 * dpr; g.strokeStyle = col; if (!p.grid) g.setLineDash([6 * dpr, 5 * dpr]); g.strokeRect(x, y, w, w); g.setLineDash([]);
-    const t = p.grid ? (p.sigmaMm == null ? 'σ ?' : `σ ${fmt(p.sigmaMm, 2)}`) : p.coarse ? 'sólo 5 mm' : 'sin grilla';
-    const tw = g.measureText(t).width + 10 * dpr;
-    g.fillStyle = col; g.fillRect(x, y, tw, 18 * dpr); g.fillStyle = p.grid ? '#fff' : '#1d1a1c'; g.fillText(t, x + 5 * dpr, y + 13 * dpr);
-  }
-}
-function renderPanel(m, extra) {
-  const first = m.headline || m.checks.find(c => c.ok === false);
-  const waiting = extra && extra.startsWith('Mantené');
-  $('verdict').className = 'verdict' + (m.ok ? '' : ' bad');
-  $('verdict').innerHTML = m.ok ? `<h2>${waiting ? 'Pasa' : 'Foto aceptada'}</h2><p></p>` : '<h2>Repetila</h2><p></p>';
-  $('verdict').querySelector('p').textContent = m.ok ? (extra || 'Pasa todos los chequeos.') : (first ? first.msg : 'No se pudo evaluar.');
-  $('checks').innerHTML = m.checks.map(c => `<li class="${c.ok === true ? 'ok' : c.ok === false ? 'no' : 'na'}"><span class="ic">${c.ok === true ? '✓' : c.ok === false ? '✗' : '–'}</span><span>${c.label}</span><span class="val"></span>${c.ok === false ? '<span class="msg"></span>' : ''}</li>`).join('');
-  [...$('checks').children].forEach((li, i) => { li.querySelector('.val').textContent = m.checks[i].value; const ms = li.querySelector('.msg'); if (ms) ms.textContent = m.checks[i].msg; });
-  $('big').innerHTML = `<div><b>${fmt(m.rhoPhoto)}</b><small>px/mm · ${m.fEff ? Math.round(m.fEff) + ' Hz' : '—'}</small></div>
-    <div><b>${fmt(m.sigmaMm, 3)}</b><small>σ de desenfoque (mm)</small></div>
-    <div><b>${m.tiltX === null && m.tiltY === null ? '—' : fmt(Math.max(Math.abs(m.tiltX || 0), Math.abs(m.tiltY || 0))) + '°'}</b><small>inclinación de la cámara</small></div>`;
-}
-// verdad del simulador contra lo que midió el control de calidad
-function renderTruth(m, tr) {
-  const el = $('truth');
-  if (!tr) { el.hidden = true; return; }
-  el.hidden = false;
-  const tilt = m.tiltX === null && m.tiltY === null ? null : Math.max(Math.abs(m.tiltX || 0), Math.abs(m.tiltY || 0));
-  const curv = m.curvX === null && m.curvY === null ? null : 100 * Math.max(Math.abs(m.curvX || 0), Math.abs(m.curvY || 0));
-  const rows = [
-    ['Escala en la foto (px/mm)', fmt(m.rhoPhoto), fmt(tr.rho)],
-    ['Desenfoque + movimiento σ (mm)', fmt(m.sigmaMm, 3), `${fmt(tr.sTot, 3)} (${fmt(tr.sDef, 3)} + ${fmt(tr.sMot, 3)})`],
-    ['Inclinación (°)', fmt(tilt), fmt(tr.tilt)],
-    ['Rotación (°)', fmt(m.rotation), fmt(tr.rot)],
-    ['Papel: curvatura / bordes', curv === null ? '—' : fmt(curv) + ' %', fmt(tr.lift, 0) + ' mm'],
-  ];
-  el.innerHTML = `<h3>Medido contra la verdad del simulador</h3><table><thead><tr><th></th><th>Medido</th><th>Verdad</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>
-  <p class="note" style="margin-top:6px">Exposición ${tr.t >= 0.5 ? fmt(tr.t, 1) : '1/' + Math.round(1 / tr.t)} s, ISO ${Math.round(tr.iso)}, foco a ${Math.round(tr.focus)} mm, cámara a ${Math.round(tr.Z)} mm. La verdad del desenfoque es disco (σ = c/4) más barrido (σ = L/√12); no incluye el muestreo del píxel.</p>`;
-}
-// espectro y autocorrelación del parche central
-function renderSpectrum(img, m) {
-  const p = m.patches[4], sp = ECGQC.patchSpectrum(img, p.cx, p.cy, p.n), n = p.n, S = 256, sc = $('spec').getContext('2d');
-  const id = sc.createImageData(S, S); let mx = 0; const L = new Float32Array(n * n);
-  for (let i = 0; i < n * n; i++) { L[i] = Math.log10(1 + sp.P[i]); if (i && L[i] > mx) mx = L[i]; }
-  const lo = mx - 6;
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const u = Math.floor((x / S - 0.5) * n), v = Math.floor((y / S - 0.5) * n), k = ((v + n) % n) * n + ((u + n) % n);
-    const t = Math.max(0, Math.min(1, (L[k] - lo) / 6)), o = (y * S + x) * 4;
-    id.data[o] = 255 * Math.min(1, t * 1.6); id.data[o + 1] = 255 * Math.max(0, t * 1.4 - 0.5); id.data[o + 2] = 255 * Math.max(0, t * 2 - 1.2); id.data[o + 3] = 255;
-  }
-  sc.putImageData(id, 0, 0);
-  const svg = $('acf'), W = svg.clientWidth || 600, H = 220, R = m.debugR && m.debugR[8];
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  if (!R) { svg.innerHTML = ''; return; }
-  const q = 4, R0 = R[0] || 1, xs = k => 36 + (W - 48) * k / (R.length - 1), ys = v => 20 + (H - 50) * (1 - (v / R0 + 0.4) / 1.6);
-  let d = ''; R.forEach((v, k) => d += (k ? 'L' : 'M') + xs(k).toFixed(1) + ' ' + ys(Math.max(-0.4 * R0, Math.min(1.2 * R0, v))).toFixed(1));
-  const css = getComputedStyle(document.documentElement), ink = css.getPropertyValue('--ink'), red = css.getPropertyValue('--red'), soft = css.getPropertyValue('--soft');
-  let marks = '';
-  if (p.rhoAxes) { const t1 = p.rhoAxes[0], t5 = t1 * coef.ratio;
-    for (const [t, lab] of [[t1, '1 mm'], [t5, '5 mm']]) if (t * q < R.length) { const X = xs(t * q); marks += `<line x1="${X}" x2="${X}" y1="16" y2="${H - 30}" stroke="${red}" stroke-dasharray="4 4"/><text x="${X + 4}" y="14" fill="${red}" font-size="13" font-weight="700">${lab}</text>`; } }
-  const step = Math.max(5, Math.round(R.length / q / 8 / 5) * 5), ticks = []; for (let t = 0; t * q < R.length; t += step) ticks.push(t);
-  svg.innerHTML = `<line x1="36" x2="${W - 12}" y1="${ys(0)}" y2="${ys(0)}" stroke="${soft}" stroke-width="1"/>${ticks.map(t => `<text x="${xs(t * q)}" y="${H - 10}" fill="${soft}" font-size="12" text-anchor="middle">${t}</text>`).join('')}<text x="${W - 12}" y="${H - 10}" fill="${soft}" font-size="12" text-anchor="end">τ (px)</text><path d="${d}" fill="none" stroke="${ink}" stroke-width="1.6"/>${marks}`;
-  $('acfcap').textContent = p.rhoAxes ? `Autocorrelación R(τ) sobre un eje del parche central: la línea fina está cada ${fmt(p.rhoAxes[0], 2)} px, o sea ρ = ${fmt(p.rhoAxes[0], 2)} px/mm en esta imagen.` : 'En el parche central no aparece la grilla de 1 mm.';
-}
-
-// ---------- foto fija ----------
-let last = null, lastJSON = null;
-function localStamp() { const d = new Date(), z = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; }
-function metricsJSON(m, img, source, tr) {
-  return JSON.stringify({
-    version: 'ecgqc ' + ECGQC.version, fecha: localStamp(), fuente: source, imagen: { ancho: img.width, alto: img.height },
-    aceptada: m.ok, chequeos: m.checks.map(c => ({ id: c.id, ok: c.ok, valor: c.value })),
-    metricas: { rho_px_mm: m.rho, rho_foto_px_mm: m.rhoPhoto, f_eff_hz: m.fEff, sigma_mm: m.sigmaMm, sigma_ejes_mm: m.sigmaAxesMm, inclinacion_x_grados: m.tiltX, inclinacion_y_grados: m.tiltY, rotacion_grados: m.rotation, curvatura_x: m.curvX, curvatura_y: m.curvY, luz: { desuniformidad: m.light.nonUnif, reflejo_pct: m.light.glarePct, blanco: m.light.white } },
-    parches: m.patches.map(p => ({ x: Math.round(p.x0 + p.n / 2), y: Math.round(p.y0 + p.n / 2), grilla: p.grid, solo_5mm: !!p.coarse, prominencia_db: isFinite(p.gridDb) ? +p.gridDb.toFixed(1) : null, rho: p.rho ? +p.rho.toFixed(3) : null, sigma_mm: p.sigmaMm != null && isFinite(p.sigmaMm) ? +p.sigmaMm.toFixed(4) : null })),
-    verdad_simulador: tr ? { distancia_mm: +tr.Z.toFixed(1), rho_foto_px_mm: +tr.rho.toFixed(3), sigma_desenfoque_mm: +tr.sDef.toFixed(4), sigma_movimiento_mm: +tr.sMot.toFixed(4), inclinacion_grados: +tr.tilt.toFixed(2), rotacion_grados: +tr.rot.toFixed(2), bordes_levantados_mm: tr.lift, exposicion_s: tr.t, iso: Math.round(tr.iso), foco_mm: Math.round(tr.focus), escena: { ...SIM.S } } : undefined,
-    coeficientes: Object.fromEntries(Object.keys(LABELS).map(k => [k, coef[k]]))
-  }, null, 2);
-}
-function runStill(img, source, photoScale = 1, bitmap, tr, layout, example) {
-  const dbg = {};
-  const m = ECGQC.analyze(img, { photoScale, coef: Object.assign({}, coef, layout ? { layout } : {}, { debug: dbg }) });
-  m.debugR = dbg.R;
-  const keepBlob = last && last.blob;
-  last = { img, source, photoScale, m, truth: tr, layout, example, blob: keepBlob, bitmap: bitmap || (last && last.img === img && last.bitmap) };
-  show('still');
-  drawFrame(last.bitmap || work, m, img.width, img.height);
-  renderPanel(m); renderTruth(m, tr); renderSpectrum(img, m);
-  lastJSON = metricsJSON(m, img, source, tr); $('json').textContent = lastJSON;
-  $('dl').style.display = !framed && last.blob ? '' : 'none';
-  return m;
-}
-// ---------- varias fotos: cada una se valida al cargarla y queda en la lista ----------
-const fotos = []; let cur = -1;
-function imgFromBitmap(bmp) {
-  const k = Math.min(1, Math.sqrt(16e6 / (bmp.width * bmp.height)));   // Safari limita el lienzo a ~16 MP: se reduce y se corrige la escala
-  work.width = Math.round(bmp.width * k); work.height = Math.round(bmp.height * k);
-  wctx.drawImage(bmp, 0, 0, work.width, work.height);
-  return { img: wctx.getImageData(0, 0, work.width, work.height), k };
-}
-function thumbOf(bmp) { const c = document.createElement('canvas'), w = 224, h = Math.round(224 * bmp.height / bmp.width); c.width = w; c.height = h; c.getContext('2d').drawImage(bmp, 0, 0, w, h); return c.toDataURL('image/jpeg', 0.7); }
-function renderRoll() {
-  $('roll').hidden = !fotos.length;
-  const okN = fotos.filter(r => r.m.ok).length;
-  $('rollSum').textContent = `${fotos.length} ${fotos.length === 1 ? 'foto' : 'fotos'}: ${okN} ${okN === 1 ? 'sirve' : 'sirven'}${fotos.length - okN ? `, ${fotos.length - okN} para repetir` : ''}`;
-  $('rollList').innerHTML = fotos.map((r, i) => `<li data-i="${i}" tabindex="0" aria-current="${i === cur}"><img alt=""><div><span class="st ${r.m.ok ? 'ok' : 'no'}"></span><small></small></div></li>`).join('');
-  [...$('rollList').children].forEach((li, i) => {
-    const r = fotos[i], h = r.m.headline || r.m.checks.find(c => c.ok === false);
-    li.querySelector('img').src = r.thumb;
-    li.querySelector('.st').textContent = `${i + 1}. ${r.m.ok ? '✓ Sirve' : '✗ Repetila'}`;
-    li.querySelector('small').textContent = r.m.ok ? `${fmt(r.m.rhoPhoto)} px/mm · σ ${fmt(r.m.sigmaMm, 3)} mm` : (h ? h.msg : '');
+let db = null;
+function idb() {
+  return new Promise(res => {
+    if (!('indexedDB' in window)) return res(null);
+    const r = indexedDB.open('ecgcap', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('fotos', { keyPath: 'name' });
+    r.onsuccess = () => res(r.result); r.onerror = () => res(null);
   });
 }
-function showPhoto(i) {
-  const r = fotos[i]; if (!r) return; cur = i;
-  const { img, k } = imgFromBitmap(r.bmp);
-  last = { blob: r.blob };
-  r.m = runStill(img, r.source, 1 / k, r.bmp); r.json = lastJSON;
-  renderRoll();
-}
-async function addPhoto(file) {
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  fotos.push({ bmp, blob: file, source: 'archivo: ' + (file.name || 'foto ' + (fotos.length + 1)), thumb: thumbOf(bmp), m: null });
-  showPhoto(fotos.length - 1);
-}
-async function loadFiles(files) {
-  if (!files || !files.length) return;
-  stopLive(); setScene(null);
-  $('panel').classList.add('busy');
-  for (const f of files) {
-    try { await addPhoto(f); await new Promise(r => setTimeout(r, 0)); }
-    catch (e) { show('still'); $('verdict').className = 'verdict bad'; $('verdict').innerHTML = '<h2>No pude abrir la imagen</h2><p></p>'; $('verdict').querySelector('p').textContent = (f.name || '') + ': ' + String(e.message || e); }
-  }
-  $('panel').classList.remove('busy');
-}
-const loadFile = f => loadFiles(f ? [f] : []);
-$('cam').onchange = e => { loadFiles([...e.target.files]); e.target.value = ''; };
-$('pick').onchange = e => { loadFiles([...e.target.files]); e.target.value = ''; };
-$('rollList').addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (li) { stopLive(); showPhoto(+li.dataset.i); } });
-$('rollList').addEventListener('keydown', e => { const li = e.target.closest('li[data-i]'); if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showPhoto(+li.dataset.i); } });
-$('clearAll').onclick = () => { fotos.length = 0; cur = -1; renderRoll(); showExample(); };
-$('copyAll').onclick = async () => {
-  const all = '[\n' + fotos.map(r => r.json).join(',\n') + '\n]';
-  try { await navigator.clipboard.writeText(all); $('rollSum').textContent += ' · JSON copiado'; } catch (e) { $('json').textContent = all; }
-};
-// formato: tira de un canal o hoja de 12 derivaciones
-function setLayout(l) {
-  coef.layout = l; saveCoef();
-  document.querySelectorAll('.fmt button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l));
-  updateFeas();
-  if (mode === 'still') { if (cur >= 0 && fotos[cur]) { fotos.forEach((r, i) => { if (i !== cur) r.m = ECGQC.analyze(imgFromBitmap(r.bmp).img, { photoScale: 1 / imgFromBitmap(r.bmp).k, coef }); }); showPhoto(cur); } else if (last && last.img) runStill(last.img, last.source, last.photoScale, last.bitmap, last.truth, last.layout, last.example); }
-}
-document.querySelector('.fmt').addEventListener('click', e => { const b = e.target.closest('button[data-l]'); if (b) setLayout(b.dataset.l); });
+const tx = (mode, fn) => new Promise(res => { if (!db) return res(); const t = db.transaction('fotos', mode); const r = fn(t.objectStore('fotos')); t.oncomplete = () => res(r && r.result); t.onerror = () => res(); });
+async function dbPut(f) { await tx('readwrite', s => s.put({ name: f.name, ecg: f.ecg, blob: f.blob, qc: f.qc, t: f.t })); }
+async function dbDel(name) { await tx('readwrite', s => s.delete(name)); }
+async function dbAll() { return new Promise(res => { if (!db) return res([]); const out = []; const c = db.transaction('fotos').objectStore('fotos').openCursor(); c.onsuccess = () => { const k = c.result; if (k) { out.push(k.value); k.continue(); } else res(out); }; c.onerror = () => res([]); }); }
 
-// ejemplo sintético: una tira de 70 mm sobre la mesa, para que la página abra mostrando cómo se valida
-function coverage(n, rho, period, w, off = 0) {   // fracción de cada píxel cubierta por líneas de ancho w cada 'period' mm
-  const cum = x => { const k = Math.floor((x + w / 2) / period), r = x + w / 2 - k * period; return k * w + Math.min(r, w); };
-  const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = (cum((i + 1) / rho + off) - cum(i / rho + off)) * rho; return o;
-}
-function exampleStrip() {
-  const W = 3200, H = 2400, rho = 13, sw = Math.round(70 * rho), y0 = Math.round(H / 2 - sw / 2 + 40);
-  work.width = W; work.height = H; const g = wctx;
-  const grd = g.createLinearGradient(0, 0, W, H); grd.addColorStop(0, '#76593f'); grd.addColorStop(1, '#5b4331'); g.fillStyle = grd; g.fillRect(0, 0, W, H);
-  g.globalAlpha = 0.1; g.strokeStyle = '#000'; g.lineWidth = 3;
-  for (let y = -40; y < H + 40; y += 23) { g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(W * 0.3, y + 30 * Math.sin(y * 0.01), W * 0.7, y - 30 * Math.cos(y * 0.013), W, y + 10); g.stroke(); }
-  g.globalAlpha = 0.35; g.fillStyle = '#000'; g.fillRect(0, y0 + sw, W, 14); g.globalAlpha = 1;            // sombra del borde del papel
-  const id = g.getImageData(0, y0, W, sw), d = id.data, K = 232 / 250;
-  const xm = coverage(W, rho, 1, 0.1, 0.4), ym = coverage(sw, rho, 1, 0.1), xM = coverage(W, rho, 5, 0.2, 0.4), yM = coverage(sw, rho, 5, 0.2);
-  const BG = [250, 249, 246], MI = [242, 178, 178], MA = [226, 120, 124];
-  for (let y = 0; y < sw; y++) for (let x = 0; x < W; x++) {
-    const mn = 1 - (1 - xm[x]) * (1 - ym[y]), mj = 1 - (1 - xM[x]) * (1 - yM[y]), o = (y * W + x) * 4;
-    for (let k = 0; k < 3; k++) { const v = BG[k] * (1 - mn) + MI[k] * mn; d[o + k] = K * (v * (1 - mj) + MA[k] * mj); } d[o + 3] = 255;
-  }
-  g.putImageData(id, 0, y0);
-  // un canal: las derivaciones una detrás de otra, con su nombre impreso
-  const beat = ph => 0.12 * Math.exp(-(((ph - 0.16) / 0.035) ** 2)) - 0.1 * Math.exp(-(((ph - 0.28) / 0.01) ** 2)) + Math.exp(-(((ph - 0.3) / 0.012) ** 2)) - 0.25 * Math.exp(-(((ph - 0.325) / 0.012) ** 2)) + 0.28 * Math.exp(-(((ph - 0.56) / 0.05) ** 2));
-  const yb = y0 + sw * 0.62, cut = W * 0.58, amps = [1.3, 0.5];
-  g.strokeStyle = '#1b1b22'; g.lineWidth = 0.3 * rho; g.lineJoin = 'round'; g.fillStyle = '#1b1b22'; g.font = `600 ${3.5 * rho}px Archivo, sans-serif`;
-  g.beginPath();
-  for (let x = 0; x < W; x += 2) { const a = x < cut ? amps[0] : amps[1], t = x / rho / 25, ph = (t % 0.83) / 0.83, y = yb - a * beat(ph) * 10 * rho; x ? g.lineTo(x, y) : g.moveTo(x, y); }
-  g.stroke();
-  g.fillText('II', 40, y0 + 6 * rho); g.fillText('III', cut + 30, y0 + 6 * rho);
-  g.beginPath(); g.moveTo(cut, y0 + 2 * rho); g.lineTo(cut, y0 + 9 * rho); g.stroke();
-  return g.getImageData(0, 0, W, H);
-}
-function showExample() {
-  const img = exampleStrip();
-  last = null; cur = -1;
-  runStill(img, 'ejemplo sintético: tira de un canal de 70 mm', 1, work, null, 'tira', true);
-  $('exTag').style.display = 'block';
+// ---------- pantalla principal ----------
+function setLayout(l) { st.layout = l; saveMeta(); document.querySelectorAll('#layout button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l)); }
+document.querySelectorAll('#layout button').forEach(b => b.onclick = () => setLayout(b.dataset.l));
+function gate() { const ok = $('c1').checked && $('c2').checked; $('open').disabled = !ok; $('openMsg').textContent = ok ? '' : 'Marcá las dos casillas para abrir la cámara.'; }
+$('c1').onchange = $('c2').onchange = gate;
+
+function render() {
+  $('ecgid').textContent = ecgName(); $('rollTitle').textContent = 'Fotos de ' + ecgName();
+  $('nfotos').textContent = st.fotos.length;
+  $('thumbs').innerHTML = '';
+  st.fotos.forEach((f, i) => {
+    const fig = document.createElement('figure');
+    fig.innerHTML = `<img alt=""><figcaption>${f.name.replace(ecgName() + '_', '').replace('.jpg', '')}</figcaption><button class="del" aria-label="Borrar">×</button>`;
+    fig.querySelector('img').src = f.url;
+    fig.querySelector('.del').onclick = async () => { if (!confirm('¿Borrar esta foto?')) return; URL.revokeObjectURL(f.url); st.fotos.splice(i, 1); await dbDel(f.name); render(); };
+    $('thumbs').appendChild(fig);
+  });
+  $('empty').hidden = st.fotos.length > 0;
+  $('save').hidden = st.fotos.length === 0;
+  $('next').hidden = st.fotos.length === 0;
 }
 
-// ---------- simulador ----------
-const S = SIM.S, W = glc.width, H = glc.height;
-let simOK = false, dirty = true, stable = 0, lastAna = 0, lastM = null, lastEx = null, lastTr = null, reticle = null, autoShot = true, capturing = false;
-const CTRL = [
-  ['lux', 'Luz bajo la lámpara', 20, 2000, 10, v => Math.round(v) + ' lux'],
-  ['lampY', 'Lámpara: adelante / atrás', -1500, 1500, 10, v => Math.round(v) + ' mm'],
-  ['lampX', 'Lámpara: izquierda / derecha', -1500, 1500, 10, v => Math.round(v) + ' mm'],
-  ['lampL', 'Largo de la lámpara', 60, 1200, 10, v => Math.round(v) + ' mm'],
-  ['gloss', 'Brillo del papel térmico', 0, 1, 0.05, v => fmt(v, 2)],
-  ['rough', 'Rugosidad del brillo', 0.1, 0.8, 0.01, v => fmt(v, 2)],
-  ['lift', 'Bordes del papel levantados', 0, 25, 0.5, v => fmt(v, 1) + ' mm'],
-  ['tremor', 'Pulso de la mano', 0, 3, 0.05, v => fmt(v, 2) + ' °/s'],
-  ['f', 'Distancia focal f', 3, 10, 0.1, v => fmt(v, 1) + ' mm'],
-  ['N', 'Número f (apertura f/N)', 1.4, 4, 0.1, v => 'f/' + fmt(v, 1)],
-  ['sw', 'Ancho del sensor a', 4, 12, 0.1, v => fmt(v, 1) + ' mm'],
-  ['photoW', 'Ancho de la foto W', 2000, 8000, 100, v => Math.round(v) + ' px'],
-];
-const CHK = [['flash', 'Flash'], ['ois', 'Estabilizador óptico (OIS)'], ['af', 'Autofoco continuo'], ['auto', 'Disparo automático']];
-$('simctl').innerHTML = CTRL.map(([k, l, mn, mx, st]) => `<label>${l} <b id="v_${k}"></b><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${st}"></label>`).join('')
-  + CHK.map(([k, l]) => `<label class="chk"><input type="checkbox" id="s_${k}">${l}</label>`).join('')
-  + `<div class="acts"><button type="button" id="shoot" class="pri">Disparar ahora</button><button type="button" id="reframe">Volver a la escena</button></div>`;
-function syncCtrl() {
-  for (const [k, , , , , f] of CTRL) { $('s_' + k).value = S[k]; $('v_' + k).textContent = f(S[k]); }
-  for (const [k] of CHK) $('s_' + k).checked = k === 'auto' ? autoShot : !!S[k];
-}
-for (const [k, , , , , f] of CTRL) $('s_' + k).addEventListener('input', e => { S[k] = parseFloat(e.target.value); $('v_' + k).textContent = f(S[k]); dirty = true; stable = 0; updateFeas(); });
-for (const [k] of CHK) $('s_' + k).addEventListener('change', e => { if (k === 'auto') autoShot = e.target.checked; else S[k] = e.target.checked; dirty = true; stable = 0; });
+// ---------- cámara ----------
+const video = $('video'), ov = $('ov'), octx = ov.getContext('2d');
+const work = document.createElement('canvas'), wctx = work.getContext('2d', { willReadFrequently: true });
+let stream = null, track = null, ic = null, photoMax = 0, photoScale = 1, live = false, stable = 0, busy = false, timer = 0, lastM = null;
+const coef = () => Object.assign({}, ECGQC.DEFAULTS, { layout: st.layout });
+const SHORT = { grilla: 'Grilla', nitidez: 'Nitidez', resolucion: 'Distancia', inclinacion: 'Paralelo', plano: 'Plano', rotacion: 'Derecho', luz: 'Luz' };
 
-// escenas: pose (x, y, z, giro, cabeceo, rolido) y ajustes
-const SCENES = {
-  inicio: ['Para encuadrar', { }, [35, -50, 440, 0, 9, 4]],
-  bien: ['Bien sacada', { }, [0, 0, 280, 0, 0, 0]],
-  borrosa: ['Desenfocada', { }, [0, 0, 280, 0, 0, 0, 430]],
-  movida: ['Movida (poca luz)', { lux: 40, ois: false, tremor: 2 }, [0, 0, 280, 0, 0, 0]],
-  inclinada: ['Inclinada', { }, [0, -70, 270, 0, 15, 0]],
-  reflejo: ['Reflejo del flash', { flash: true, lux: 150 }, [0, 0, 280, 0, 0, 0]],
-  sombra: ['Sombra del celular', { lampX: 0, lampY: 0, lampL: 120, lux: 700, ambFrac: 0.15 }, [0, 0, 280, 0, 0, 0]],
-  lejos: ['De lejos', { }, [0, 0, 420, 0, 0, 0]],
-  curvo: ['Papel curvado', { lift: 18 }, [0, 0, 280, 0, 0, 0]],
-};
-let scene = 'inicio';
-$('scenes').insertAdjacentHTML('beforeend', Object.entries(SCENES).map(([k, [l]]) => `<button type="button" data-k="${k}" aria-pressed="false">${l}</button>`).join(''));
-function setScene(k) { document.querySelectorAll('#scenes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); if (!k) return;
-  scene = k; const [, s, pose] = SCENES[k];
-  Object.assign(S, SIM.BASE, s); SIM.setPose(...pose); syncCtrl(); stable = 0; dirty = true; updateFeas(); }
-$('scenes').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b) return; stopLive(); setScene(b.dataset.k); show('sim'); });
-$('reframe').onclick = () => setScene(scene);
-let simTried = false;
-$('simBtn').onclick = () => {
-  stopLive();
-  if (mode === 'sim') { show('still'); if (cur >= 0) showPhoto(cur); else showExample(); return; }
-  if (!simTried) {
-    simTried = true;
-    try { simOK = SIM.init(glc); if (!simOK) initErr = 'Este navegador no ofrece WebGL2.'; } catch (e) { simOK = false; initErr = String(e && e.message || e); console.error(e); }
-    if (simOK) {
-      glc.addEventListener('webglcontextlost', e => { e.preventDefault(); simOK = false; showDiag('La placa de video reinició el simulador (contexto WebGL perdido). Reintentando…'); });
-      glc.addEventListener('webglcontextrestored', () => { try { simOK = SIM.init(glc); dirty = true; showDiag(simOK ? '' : 'No se pudo reiniciar el simulador.'); } catch (e) { showDiag('No se pudo reiniciar el simulador: ' + e.message); } });
-      setScene('inicio');
-    }
-  }
-  if (!simOK) { $('verdict').className = 'verdict bad'; $('verdict').innerHTML = '<h2>El simulador no arrancó</h2><p></p>'; $('verdict').querySelector('p').textContent = initErr; return; }
-  show('sim'); dirty = true; stable = 0;
-};
-$('shoot').onclick = () => simCapture();
-
-// --- controles POV: mouse, rueda, teclado, táctil ---
-// Todo gesto "agarra" la hoja: la imagen sigue al dedo o al mouse, como en un mapa o en un visor de moléculas.
-//   mover: el celu se desplaza paralelo a la mesa · inclinar: órbita alrededor del punto al que apunta ("sí" y "no")
-//   girar: rotación sobre el eje óptico (la cabeza hacia el hombro)
-const ptrs = new Map(); let down = null, lastMove = performance.now(), pmode = 'move', dragMode = 'move';
-const k = 0.25 * SIM.D2R;   // rad por px de pantalla
-function bumpOmega(a) { const now = performance.now(), dt = Math.max(8, now - lastMove) / 1000; lastMove = now; SIM.omegaMouse = 0.5 * SIM.omegaMouse + 0.5 * Math.abs(a) / dt; }
-function mmPerPx() { const Z = SIM.centerDepth() || 300, r = ov.getBoundingClientRect(); return Z * 2 * SIM.optics().tanX / r.width; }
-const flat = v => { const n = Math.hypot(v[0], v[1]) || 1; return [v[0] / n, v[1] / n, 0]; };
-function grabMove(dx, dy) { const mm = mmPerPx(); SIM.cam.P = SIM.add(SIM.add(SIM.cam.P, flat(SIM.cam.R), -dx * mm), flat(SIM.cam.U), dy * mm); }
-function orbit(axis, a) {                     // gira el celu alrededor del punto del papel al que apunta (la distancia no cambia)
-  const h = SIM.hit(SIM.cam.P, SIM.cam.F), piv = h ? h.p : SIM.add(SIM.cam.P, SIM.cam.F, SIM.cam.focus);
-  const P = SIM.add(piv, SIM.rotv(SIM.add(SIM.cam.P, piv, -1), axis, a));
-  if (P[2] < 40) return;
-  SIM.cam.P = P; for (const key of ['R', 'U', 'F']) SIM.cam[key] = SIM.rotv(SIM.cam[key], axis, a);
-  SIM.ortho();
-}
-function tilt(dx, dy) { const U = SIM.cam.U, R = SIM.cam.R; orbit(U, -dx * k); orbit(R, -dy * k); bumpOmega(Math.hypot(dx, dy) * k); }
-function roll(a) { SIM.rollCam(a); SIM.ortho(); bumpOmega(a); }   // a > 0: la imagen gira en sentido antihorario
-const ang = (x, y) => Math.atan2(y, x);
-function setPmode(m) { pmode = m; document.querySelectorAll('#pmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); }
-$('pmode').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (b) setPmode(b.dataset.m); });
-ov.addEventListener('contextmenu', e => e.preventDefault());
-ov.addEventListener('pointerdown', e => {
-  ov.focus({ preventScroll: true }); try { ov.setPointerCapture(e.pointerId); } catch (_) {}
-  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  dragMode = e.ctrlKey || e.metaKey || e.button === 2 ? 'tilt' : e.altKey ? 'roll' : pmode;
-  down = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 } : null;
-});
-ov.addEventListener('pointermove', e => {
-  if (!ptrs.has(e.pointerId) || mode !== 'sim') return;
-  const p = ptrs.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y;
-  if (!dx && !dy) return;
-  if (ptrs.size === 1) {
-    if (dragMode === 'tilt') tilt(dx, dy);
-    else if (dragMode === 'roll') {          // perilla: el ángulo barrido alrededor del centro de la vista
-      const r = ov.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      roll(-(ang(e.clientX - cx, e.clientY - cy) - ang(p.x - cx, p.y - cy)));
-    } else grabMove(dx, dy);
-    if (down) down.moved += Math.hypot(dx, dy);
-  } else if (ptrs.size === 2) {               // dos dedos: pellizcar acerca, desplazar mueve, torcer gira
-    const q = [...ptrs].find(([id]) => id !== e.pointerId)[1];
-    const v0 = [p.x - q.x, p.y - q.y], v1 = [e.clientX - q.x, e.clientY - q.y], d0 = Math.hypot(...v0), d1 = Math.hypot(...v1);
-    const Z = SIM.centerDepth() || 300;
-    if (d0 > 20 && d1 > 20) {
-      SIM.cam.P = SIM.add(SIM.cam.P, SIM.cam.F, Z * (1 - d0 / d1));
-      roll(-(ang(...v1) - ang(...v0)));      // dedo izquierdo abajo y derecho arriba → la imagen gira antihoraria
-    }
-    grabMove(dx / 2, dy / 2);
-  }
-  SIM.cam.P[2] = Math.max(40, SIM.cam.P[2]);
-  p.x = e.clientX; p.y = e.clientY; dirty = true; stable = 0; lastInput = performance.now();
-});
-const up = e => {
-  if (down && ptrs.size === 1 && down.moved < 6 && performance.now() - down.t < 500 && mode === 'sim') tapFocus(e);
-  ptrs.delete(e.pointerId); if (!ptrs.size) down = null;
-};
-ov.addEventListener('pointerup', up); ov.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); down = null; });
-function tapFocus(e) {
-  const r = ov.getBoundingClientRect(), nx = ((e.clientX - r.left) / r.width) * 2 - 1, ny = 1 - ((e.clientY - r.top) / r.height) * 2;
-  const d = SIM.rayAt(nx, ny), h = SIM.hit(SIM.cam.P, d);
-  if (h) { SIM.cam.focus = h.t * SIM.dot(d, SIM.cam.F); reticle = { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H, t: performance.now() }; dirty = true; stable = 0; }
-}
-ov.addEventListener('wheel', e => {
-  if (mode !== 'sim') return; e.preventDefault();
-  if (e.shiftKey) SIM.cam.focus = Math.max(60, Math.min(3000, SIM.cam.focus * (1 + e.deltaY * 0.001)));
-  else if (e.altKey) roll(-e.deltaY * 0.002);
-  else { const Z = SIM.centerDepth() || 300; SIM.cam.P = SIM.add(SIM.cam.P, SIM.cam.F, -e.deltaY * (e.ctrlKey ? 0.004 : 0.0008) * Z); SIM.cam.P[2] = Math.max(40, SIM.cam.P[2]); }
-  dirty = true; stable = 0; lastInput = performance.now();
-}, { passive: false });
-ov.addEventListener('keydown', e => {
-  if (mode !== 'sim') return;
-  const st = e.shiftKey ? 2 : 8, tk = (e.shiftKey ? 0.5 : 2) * SIM.D2R / k, ctl = e.ctrlKey || e.metaKey;
-  const fwd = flat(SIM.cam.U), rgt = flat(SIM.cam.R); let used = true;
-  switch (e.key.toLowerCase()) {
-    case 'w': case 'arrowup': ctl ? tilt(0, -tk) : SIM.cam.P = SIM.add(SIM.cam.P, fwd, st); break;
-    case 's': case 'arrowdown': ctl ? tilt(0, tk) : SIM.cam.P = SIM.add(SIM.cam.P, fwd, -st); break;
-    case 'a': case 'arrowleft': ctl ? tilt(-tk, 0) : SIM.cam.P = SIM.add(SIM.cam.P, rgt, -st); break;
-    case 'd': case 'arrowright': ctl ? tilt(tk, 0) : SIM.cam.P = SIM.add(SIM.cam.P, rgt, st); break;
-    case 'r': SIM.cam.P[2] += st; break;
-    case 'f': SIM.cam.P[2] = Math.max(40, SIM.cam.P[2] - st); break;
-    case 'q': roll(SIM.D2R); break;
-    case 'e': roll(-SIM.D2R); break;
-    case ' ': simCapture(); break;
-    default: used = false;
-  }
-  if (used) { e.preventDefault(); dirty = true; lastInput = performance.now(); }
-});
-
-function drawSimOverlay(m, ex, tr) {
-  octx.clearRect(0, 0, W, H);
-  const sc = W / Math.max(1, ov.clientWidth);              // px del lienzo por px de pantalla: textos legibles en cualquier tamaño
-  drawMarks(octx, m, W, H, 1, 0, 0, sc);
-  if (reticle) { const a = 1 - (performance.now() - reticle.t) / 1200, r = 28 * sc; if (a > 0) { octx.globalAlpha = a; octx.strokeStyle = '#ffd23f'; octx.lineWidth = 2 * sc; octx.strokeRect(reticle.x - r, reticle.y - r, 2 * r, 2 * r); octx.globalAlpha = 1; } else reticle = null; }
-  if (ex && tr) {
-    const txt = `Z ${Math.round(tr.Z)} mm · inclinación ${fmt(tr.tilt)}° · giro ${fmt(tr.rot)}° · foco ${Math.round(SIM.cam.focus)} mm · ${ex.t >= 0.5 ? fmt(ex.t, 1) + ' s' : '1/' + Math.round(1 / ex.t) + ' s'} · ISO ${Math.round(ex.iso)}${S.flash ? ' · flash' : ''} · cuadro ${Math.round(renderMs)} ms · análisis ${Math.round(anaMs)} ms`;
-    const fs = Math.round(13 * sc); octx.font = `600 ${fs}px Archivo, sans-serif`;
-    const w = Math.min(W - 20 * sc, octx.measureText(txt).width + 16 * sc);
-    octx.fillStyle = 'rgba(0,0,0,.6)'; octx.fillRect(10 * sc, 10 * sc, w, fs * 1.7); octx.fillStyle = '#fff'; octx.fillText(txt, 18 * sc, 10 * sc + fs * 1.2, w - 16 * sc);
-  }
-}
-function simAnalyze() {
-  const ex = SIM.exposure(); SIM.newShake();
-  const r = SIM.render(W, H, 16, Math.random() * 1000, ex), img = SIM.read(W, H);
-  const dbg = {}, m = ECGQC.analyze(img, { photoScale: S.photoW / W, coef: Object.assign({}, coef, { layout: 'hoja', debug: dbg }) });   // el simulador muestra una hoja A4
-  m.debugR = dbg.R;
-  const tr = SIM.truth(ex, r.ang);
-  stable = m.ok ? stable + 1 : 0;
-  lastM = m; lastEx = ex; lastTr = tr;
-  drawSimOverlay(m, ex, tr);
-  renderPanel(m, m.ok ? `Mantené quieto… ${stable}/${coef.stableFrames}` : null); renderTruth(m, tr); renderSpectrum(img, m);
-  if (autoShot && stable >= coef.stableFrames) simCapture();
-}
-async function simCapture() {
-  if (!simOK || capturing) return; capturing = true; stable = 0;
-  $('panel').classList.add('busy');
-  await new Promise(r => setTimeout(r, 30));
-  const { img, ex, ang, scale } = SIM.renderPhoto(Math.random() * 1000), tr = SIM.truth(ex, ang);
-  const bmp = await createImageBitmap(img);
-  last = null;
-  runStill(img, `simulador: foto de ${img.width} × ${img.height} px (escena «${SCENES[scene] ? SCENES[scene][0] : 'libre'}»)`, 1 / scale, bmp, tr, 'hoja');
-  $('panel').classList.remove('busy'); capturing = false;
-}
-let tPrev = performance.now();
-let renderMs = 0, anaMs = 0, nsLive = 6, lastInput = 0, errShown = '';
-function showDiag(msg) { const d = $('diag'); if (d) { d.textContent = msg; d.style.display = msg ? 'block' : 'none'; } }
-function loop(now) {
-  requestAnimationFrame(loop);                 // primero: un error en este cuadro no frena los siguientes
+async function openCam() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('openMsg').textContent = 'Este navegador no deja usar la cámara. Probá con Chrome.'; return; }
+  $('cam').classList.add('on'); setStatus('Abriendo cámara…', '');
   try {
-    const dt = (now - tPrev) / 1000; tPrev = now;
-    SIM.omegaMouse *= Math.exp(-dt / 0.12);
-    if (mode !== 'sim' || !simOK || capturing) return;
-    if (S.af) { const z = SIM.centerDepth(); if (z && Math.abs(z - SIM.cam.focus) > 0.5) { SIM.cam.focus += (z - SIM.cam.focus) * 0.25; dirty = true; } }
-    // mientras movés, sólo se dibuja; el control de calidad corre cuando te quedás quieto (como un celular real)
-    const moving = ptrs.size > 0 || now - lastInput < 350;
-    const every = Math.max(300, 1.5 * anaMs);
-    if (dirty) {
-      const t0 = performance.now(), ex = SIM.exposure();
-      SIM.render(W, H, nsLive, Math.random() * 1000, ex); drawSimOverlay(null, ex, SIM.truth(ex, 0));
-      renderMs = 0.7 * renderMs + 0.3 * (performance.now() - t0);
-      nsLive = renderMs > 45 ? 2 : renderMs > 25 ? 4 : 6;
-      dirty = false;
-    } else if (!moving && now - lastAna > every) {
-      const t0 = performance.now(); lastAna = now; simAnalyze(); anaMs = performance.now() - t0;
-    } else if (reticle) drawSimOverlay(lastM, lastEx, lastTr);
-    if (errShown) { errShown = ''; showDiag(''); }
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } } });
   } catch (e) {
-    const msg = 'Error en el simulador: ' + (e && e.message ? e.message : e);
-    if (msg !== errShown) { errShown = msg; showDiag(msg); console.error(e); }
+    $('cam').classList.remove('on');
+    $('openMsg').textContent = 'No pude abrir la cámara: revisá que el navegador tenga permiso para usarla.'; return;
+  }
+  track = stream.getVideoTracks()[0];
+  video.srcObject = stream; await video.play().catch(() => {});
+  try { await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
+  ic = null; photoMax = 0;
+  if ('ImageCapture' in window) try {
+    ic = new ImageCapture(track); const pc = await ic.getPhotoCapabilities();
+    photoMax = pc.imageWidth && pc.imageWidth.max || 0;
+  } catch (e) { ic = null; }
+  try { if ('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
+  live = true; stable = 0; updateCount(); tick();
+}
+function closeCam() {
+  live = false; clearTimeout(timer);
+  if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; track = null;
+  $('cam').classList.remove('on'); render();
+}
+function setStatus(what, cls, ico = '', why = '', prog = null) {
+  const s = $('status'); s.className = cls || '';
+  s.querySelector('.ico').textContent = ico; s.querySelector('.what').textContent = what; s.querySelector('.why').textContent = why;
+  $('prog').style.display = prog === null ? 'none' : 'block'; $('prog').firstChild.style.width = (prog === null ? 0 : 100 * prog) + '%';
+}
+// indicación corta y concreta para cada problema, según lo que mide la grilla
+function guide(m) {
+  const k = m.headline;
+  if (!k) return null;
+  const c = coef();
+  switch (k.id) {
+    case 'resolucion': return { ico: '⬇️', what: 'Acercá el celu al papel', why: 'La grilla se ve muy chica' };
+    case 'grilla':
+      if (m.gridPatches === 0 && m.coarsePatches < 3) return { ico: '🔍', what: st.layout === 'hoja' ? 'Apuntá a la hoja entera' : 'Apuntá a la tira', why: 'No encuentro la grilla del papel' };
+      if (/lejos/.test(k.msg)) return { ico: '⬇️', what: 'Acercá el celu al papel', why: 'Solo se ven los cuadros grandes' };
+      if (/cruzar/.test(k.msg)) return { ico: '↔️', what: 'Que la tira cruce la foto de lado a lado', why: 'Alineala con el lado largo de la pantalla' };
+      if (/5 mm/.test(k.msg)) return { ico: '🎯', what: 'Tocá “Enfocar” y quedate quieto', why: 'Los cuadritos de 1 mm no se ven nítidos' };
+      return { ico: '⬇️', what: 'Acercate a los tramos', why: 'Hay poca grilla en la foto' };
+    case 'nitidez': return /movida/.test(k.msg) ? { ico: '✋', what: 'Quedate quieto', why: 'Apoyá los codos en la mesa' } : { ico: '🎯', what: 'Tocá “Enfocar”', why: 'Está borrosa: si sigue, buscá más luz' };
+    case 'inclinacion': {
+      const tx = m.tiltX !== null && Math.abs(m.tiltX) > c.tiltMaxDeg, ty = m.tiltY !== null && Math.abs(m.tiltY) > c.tiltMaxDeg;
+      if (tx) return { ico: '↕️', what: `Levantá un poco el lado ${m.tiltX > 0 ? 'izquierdo' : 'derecho'} del celu`, why: 'El celu tiene que quedar paralelo al papel' };
+      if (ty) return { ico: '↕️', what: `Levantá un poco el borde de ${m.tiltY > 0 ? 'arriba' : 'abajo'} del celu`, why: 'El celu tiene que quedar paralelo al papel' };
+      return { ico: '📐', what: 'Poné el celu paralelo al papel', why: '' };
+    }
+    case 'luz': return m.light.glarePct > c.glareMaxPct ? { ico: '💡', what: 'Hay reflejo: cambiá el ángulo', why: 'Corré la tira o la luz, sin flash' }
+      : m.light.white < c.whiteMin ? { ico: '💡', what: 'Falta luz', why: 'Acercate a una ventana o prendé una luz' } : { ico: '🌗', what: 'Sacá tu sombra del papel', why: 'La luz tiene que ser pareja' };
+    case 'plano': return { ico: '📄', what: 'Aplaná el papel', why: 'Los bordes están levantados: sostenelos con los dedos' };
+    case 'rotacion': return { ico: m.rotation > 0 ? '↺' : '↻', what: `Girá un poco el celu ${m.rotation > 0 ? 'a la izquierda' : 'a la derecha'}`, why: 'La grilla tiene que quedar derecha en la pantalla' };
+  }
+  return { ico: '⚠️', what: k.msg, why: '' };
+}
+function updateCount() { $('count').textContent = `${ecgName()} · ${st.fotos.length} foto${st.fotos.length === 1 ? '' : 's'}`; }
+function toast(text, cls, ms = 2600) { const t = $('toast'); t.textContent = text; t.className = cls; clearTimeout(toast.h); toast.h = setTimeout(() => t.className = '', ms); }
+
+function drawOverlay(m, w, h) {
+  if (ov.width !== w || ov.height !== h) { ov.width = w; ov.height = h; }
+  octx.clearRect(0, 0, w, h);
+  const lw = Math.max(2, Math.round(w / 400));
+  for (const p of m.patches) {
+    if (!p.grid && !p.coarse) continue;
+    octx.strokeStyle = p.ok ? 'rgba(60,207,122,.9)' : 'rgba(255,107,91,.85)'; octx.lineWidth = lw;
+    octx.strokeRect(p.x0 + p.n * 0.1, p.y0 + p.n * 0.1, p.n * 0.8, p.n * 0.8);
   }
 }
-
-// ventana de factibilidad: Z_min (la hoja entra) y Z_max (resolución), margen de foco y de pulso
-function updateFeas() {
-  const tira = coef.layout !== 'hoja', At = 80;   // la tira más ancha (60 a 80 mm) es la que pone el límite
-  const o = SIM.optics(), m = 0.92, Zmax = o.fpx / coef.rhoMin, Zmin = tira ? (At / 2) / (m * o.tanY) : Math.max(148.5 / (m * o.tanX), 105 / (m * o.tanY));
-  const ok = Zmax > Zmin, Zmid = ok ? (Zmin + Zmax) / 2 : Zmax, rho = o.fpx / Zmid, sf = Zmid;
-  const cmax = 4 * coef.sigmaMaxMm * rho * o.pitch, dz = cmax * Zmid * (sf - S.f) / (o.A * S.f);
-  const om = S.tremor * SIM.D2R * (S.ois ? 0.25 : 1), tmax = om > 0 ? Math.sqrt(12) * coef.sigmaMaxMm * rho / (o.fpx * om) : Infinity;
-  const tStr = t => !isFinite(t) ? 'sin límite' : t >= 0.5 ? fmt(t, 1) + ' s' : '1/' + Math.round(1 / t) + ' s';
-  const cover = 2 * Zmid * o.tanX;                 // largo de tira que entra en una foto a la distancia media
-  $('feasLead').textContent = tira
-    ? `Con la tira (60 a 80 mm de ancho) la foto sirve entre ${Math.round(Zmin)} y ${Math.round(Zmax)} mm del papel. A ${Math.round(Zmid)} mm, cada foto cubre unos ${Math.round(cover)} mm de tira, ${fmt(cover / coef.speed, 0)} s de registro a ${fmt(coef.speed, 0)} mm/s.`
-    : ok
-    ? `Con esta cámara, la foto sirve si sostenés el celular entre ${Math.round(Zmin)} y ${Math.round(Zmax)} mm del papel: un margen de ${Math.round(Zmax - Zmin)} mm.`
-    : `Con esta cámara no hay distancia que sirva: para que la hoja entre hay que alejarse a ${Math.round(Zmin)} mm, y ahí la foto queda en ${fmt(o.fpx / Zmin)} px/mm, por debajo de ${fmt(coef.rhoMin)}.`;
-  $('feasMax').textContent = `Ahora: p = ${fmt(S.sw, 1)} / ${Math.round(S.photoW)} = ${fmt(o.pitch * 1000, 2)} µm, f_px = ${fmt(S.f, 1)} / ${fmt(o.pitch, 5)} = ${Math.round(o.fpx)} px, y Z_max = ${Math.round(o.fpx)} / ${fmt(coef.rhoMin)} = ${Math.round(Zmax)} mm.`;
-  $('feasMin').textContent = tira ? `En la tira manda el ancho del papel contra el lado corto de la foto: Z_min = (A/2) / (m · tan(VFOV/2)), con A = 80 mm el papel más ancho y tan(VFOV/2) = ${fmt(o.tanY, 3)}. Da Z_min = 40 / (0,92 · ${fmt(o.tanY, 3)}) = ${Math.round(Zmin)} mm. Muchas cámaras principales no enfocan a menos de unos 10 cm: conviene no bajar de ahí (a verificar en cada modelo).` : `Ahora: HFOV = ${fmt(o.hfov)}°, tan(HFOV/2) = ${fmt(o.tanX, 3)}, y Z_min = 148,5 / (0,92 · ${fmt(o.tanX, 3)}) = ${Math.round(Zmin)} mm. Por la altura de la hoja (105 mm) haría falta menos, así que manda el ancho.`;
-  $('feasDof').textContent = `A ${Math.round(Zmid)} mm, enfocado ahí (ρ = ${fmt(rho)} px/mm): c_max = ${fmt(cmax * 1000, 1)} µm y el foco tolera ±${Math.round(dz)} mm sin volver a enfocar. Con pulso de ${fmt(S.tremor, 2)} °/s${S.ois ? ' y OIS' : ' sin OIS'}, la exposición puede durar hasta ${tStr(tmax)}.`;
-  const lo = Math.min(Zmin, Zmax) * 0.6, hi = Math.max(Zmin, Zmax) * 1.3, X = z => 100 * (z - lo) / (hi - lo);
-  $('win').innerHTML = `<div class="axis"></div>${ok ? `<div class="ok" style="left:${X(Zmin)}%;width:${X(Zmax) - X(Zmin)}%"></div>` : ''}
-    <span class="lab" style="left:${X(Zmin)}%">Z_min ${Math.round(Zmin)} mm</span><span class="lab b" style="left:${X(Zmax)}%">Z_max ${Math.round(Zmax)} mm</span>`;
-}
-
-// ---------- cámara en vivo real ----------
-let stream = null, live = false, ic = null, photoScale = 1, lstable = 0, timer = 0;
-async function startLive() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return liveBlocked();
-  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false }); }
-  catch (e) { return liveBlocked(); }
-  setScene(null); show('live'); video.srcObject = stream; await video.play().catch(() => {});
-  live = true; lstable = 0; $('liveTag').style.display = 'block'; $('liveBtn').textContent = 'Detener cámara';
-  const track = stream.getVideoTracks()[0]; ic = null; photoScale = 1;
-  if ('ImageCapture' in window) try { ic = new ImageCapture(track); const pc = await ic.getPhotoCapabilities(); const vw = Math.max(video.videoWidth, video.videoHeight); if (pc.imageWidth && pc.imageWidth.max && vw) photoScale = Math.max(1, pc.imageWidth.max / vw); ic.max = pc.imageWidth && pc.imageWidth.max; } catch (e) { ic = null; }
-  tick();
-}
-function liveBlocked() {
-  $('note').innerHTML = framed
-    ? '<b>La cámara en vivo no está permitida dentro de Claude</b>: el visor de artifacts la bloquea. Este mismo archivo, servido desde tu GitHub Pages (https), la activa. Acá usá <b>Sacar foto</b> o el <b>simulador</b>.'
-    : '<b>No pude abrir la cámara.</b> Revisá el permiso del navegador; la página tiene que estar en https.';
-}
-function stopLive() {
-  if (!live && !stream) return;
-  live = false; clearTimeout(timer);
-  if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
-  $('liveTag').style.display = 'none'; $('liveBtn').textContent = 'Cámara en vivo';
+function showChecks(m) {
+  $('chips').innerHTML = m.checks.map(k => `<span class="${k.ok === true ? 'ok' : k.ok === false ? 'bad' : 'na'}">${k.ok === true ? '✓' : k.ok === false ? '✗' : '·'} ${SHORT[k.id] || k.label}</span>`).join('');
 }
 function tick() {
   if (!live) return;
   const w = video.videoWidth, h = video.videoHeight;
-  if (w && h) {
+  if (w && h && !busy) {
     work.width = w; work.height = h; wctx.drawImage(video, 0, 0);
     const img = wctx.getImageData(0, 0, w, h);
-    const m = ECGQC.analyze(img, { photoScale, coef });
-    lstable = m.ok ? lstable + 1 : 0;
-    drawFrame(work, m, w, h);
-    renderPanel(m, m.ok ? `Mantené quieto… ${lstable}/${coef.stableFrames}` : null); $('truth').hidden = true;
-    if (lstable >= coef.stableFrames) return capture(img);
+    photoScale = photoMax ? Math.max(1, photoMax / Math.max(w, h)) : 1;
+    const m = ECGQC.analyze(img, { photoScale, coef: coef() });
+    lastM = m;
+    const was = stable >= ECGQC.DEFAULTS.stableFrames;
+    stable = m.ok ? stable + 1 : 0;
+    const ready = stable >= ECGQC.DEFAULTS.stableFrames;
+    drawOverlay(m, w, h); showChecks(m);
+    const N = ECGQC.DEFAULTS.stableFrames;
+    if (ready) setStatus('Sacá la foto', 'ok', '✅', 'Tocá el botón verde');
+    else if (m.ok) setStatus('Bien, quedate quieto…', 'ok', '✋', '', stable / N);
+    else { const g = guide(m) || { ico: '🔍', what: 'Buscando la grilla…', why: '' }; setStatus(g.what, 'bad', g.ico, g.why); }
+    $('shutter').disabled = !ready; $('shutter').classList.toggle('ready', ready);
+    if (ready && !was && navigator.vibrate) navigator.vibrate(40);
   }
-  timer = setTimeout(() => requestAnimationFrame(tick), 150);
+  timer = setTimeout(() => requestAnimationFrame(tick), 120);
 }
-async function capture(frameImg) {
-  let blob = null;
-  if (ic) try { blob = await ic.takePhoto(ic.max ? { imageWidth: ic.max } : undefined); } catch (e) { blob = null; }
-  stopLive();
-  if (blob) return loadFiles([new File([blob], 'ecg-' + (fotos.length + 1) + '.jpg', { type: blob.type || 'image/jpeg' })]);
-  work.width = frameImg.width; work.height = frameImg.height; wctx.putImageData(frameImg, 0, 0);
-  last = null; runStill(frameImg, 'cámara en vivo (cuadro de video)', 1, work);
-}
-$('liveBtn').onclick = () => live ? stopLive() : startLive();
 
-// ---------- exportar ----------
-$('copy').onclick = async () => { try { await navigator.clipboard.writeText(lastJSON || ''); $('copied').textContent = 'Copiado'; } catch (e) { $('copied').textContent = 'No se pudo copiar: seleccioná el texto'; } };
-$('dl').onclick = e => {
-  e.preventDefault(); if (!last || !last.blob) return;
-  const save = (b, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
-  const base = 'ecg_' + localStamp().replace(/[: ]/g, '-');
-  save(last.blob, base + '.jpg'); save(new Blob([lastJSON], { type: 'application/json' }), base + '.json');
+// analiza una imagen completa (blob de la cámara o cuadro de video) llevándola al tamaño del video
+async function analyzeBlob(blob) {
+  const bmp = await createImageBitmap(blob);
+  const L = Math.max(bmp.width, bmp.height), target = Math.max(video.videoWidth, video.videoHeight) || 1920;
+  const k = Math.min(1, target / L), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, w, h);
+  const m = ECGQC.analyze(g.getImageData(0, 0, w, h), { photoScale: bmp.width / w, coef: coef() });
+  return { m, width: bmp.width, height: bmp.height };
+}
+function qcSummary(m) {
+  const r = x => x === null || x === undefined || !isFinite(x) ? null : Math.round(x * 1000) / 1000;
+  return { ok: m.ok, rho_px_mm: r(m.rhoPhoto), sigma_mm: r(m.sigmaMm), inclinacion_deg: [r(m.tiltX), r(m.tiltY)], rotacion_deg: r(m.rotation),
+    curvatura: [r(m.curvX), r(m.curvY)], parches_con_grilla: m.gridPatches, luz: { desuniformidad: r(m.light.nonUnif), reflejo_pct: r(m.light.glarePct), blanco: r(m.light.white) },
+    checks: m.checks.map(k => ({ id: k.id, ok: k.ok, valor: k.value })) };
+}
+async function shoot() {
+  if (busy) return; busy = true; $('shutter').disabled = true;
+  $('flash').style.opacity = 1; setTimeout(() => $('flash').style.opacity = 0, 120);
+  setStatus('Revisando la foto…', '', '⏳');
+  let blob = null, fuente = 'foto';
+  if (ic) try { blob = await ic.takePhoto(photoMax ? { imageWidth: photoMax } : undefined); } catch (e) { blob = null; }
+  if (!blob) {
+    fuente = 'cuadro de video';
+    const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight; c.getContext('2d').drawImage(video, 0, 0);
+    blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
+  }
+  try {
+    const { m, width, height } = await analyzeBlob(blob);
+    if (!m.ok) {
+      toast('No sirvió: ' + (m.headline ? m.headline.msg : 'calidad insuficiente') + '. Sacala de nuevo.', 'bad', 3500);
+    } else {
+      const i = nextIndex(), name = `${ecgName()}_${String(i).padStart(2, '0')}.jpg`;
+      const f = { name, ecg: ecgName(), blob, url: URL.createObjectURL(blob), t: new Date().toISOString(),
+        qc: Object.assign({ archivo: name, fuente, ancho: width, alto: height, formato: st.layout }, qcSummary(m)) };
+      st.fotos.push(f); await dbPut(f); updateCount();
+      toast(`✓ Guardada (${st.fotos.length}). Seguí con el tramo siguiente.`, 'ok');
+    }
+  } catch (e) { toast('No pude leer la foto. Probá de nuevo.', 'bad'); }
+  stable = 0; busy = false;
+}
+function nextIndex() { let mx = 0; for (const f of st.fotos) { const k = parseInt(f.name.split('_')[1], 10); if (k > mx) mx = k; } return mx + 1; }
+async function refocus() {
+  if (!track) return;
+  try { await track.applyConstraints({ advanced: [{ focusMode: 'single-shot' }] }); setTimeout(() => track && track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}), 1500); toast('Enfocando…', 'ok', 1200); }
+  catch (e) { toast('Este celu no deja enfocar desde la página: alejá y acercá un poco el celu.', 'bad'); }
+}
+
+$('open').onclick = openCam;
+$('close').onclick = closeCam;
+$('shutter').onclick = shoot;
+$('focus').onclick = refocus;
+document.addEventListener('visibilitychange', () => { if (document.hidden && live) closeCam(); });
+
+// ---------- guardar ----------
+function metaFile() {
+  const meta = { ecg: ecgName(), formato: st.layout, guardado: new Date().toISOString(), app: 'captura-ecg ' + APPV, qc_version: ECGQC.version,
+    umbrales: ECGQC.DEFAULTS, navegador: navigator.userAgent, fotos: st.fotos.map(f => Object.assign({ hora: f.t }, f.qc)) };
+  return new File([JSON.stringify(meta, null, 2)], `${ecgName()}_qc.json`, { type: 'application/json' });
+}
+$('save').onclick = async () => {
+  const files = st.fotos.map(f => new File([f.blob], f.name, { type: 'image/jpeg' })).concat([metaFile()]);
+  const msg = $('saveMsg'); msg.className = 'msg';
+  if (navigator.canShare && navigator.canShare({ files })) {
+    try { await navigator.share({ files, title: ecgName() }); msg.textContent = `Elegí Drive y la carpeta ${ecgName()} dentro de “Fotos de ECG originales”. Cuando esté subido, tocá “pasar al siguiente ECG”.`; return; }
+    catch (e) { if (e.name === 'AbortError') { msg.textContent = 'Cancelaste: las fotos siguen acá.'; return; } }
+  }
+  for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); await new Promise(r => setTimeout(r, 400)); URL.revokeObjectURL(a.href); a.remove(); }
+  msg.textContent = 'Las fotos quedaron en Descargas. Subilas a Drive, a la carpeta ' + ecgName() + '.';
 };
-new ResizeObserver(() => { if (mode === 'still' && last && last.m) { drawFrame(last.bitmap || work, last.m, last.img.width, last.img.height); renderSpectrum(last.img, last.m); } }).observe($('view'));
+$('next').onclick = async () => {
+  if (!confirm(`¿Ya subiste las ${st.fotos.length} fotos de ${ecgName()} a Drive? Se borran del celular y pasás a ECG-${pad(st.n + 1)}.`)) return;
+  for (const f of st.fotos) { URL.revokeObjectURL(f.url); await dbDel(f.name); }
+  st.fotos = []; st.n += 1; saveMeta(); $('saveMsg').textContent = ''; $('c1').checked = $('c2').checked = false; gate(); render();
+};
 
 // ---------- arranque ----------
-let initErr = '';
-setLayout(['hoja', 'tramos'].includes(coef.layout) ? coef.layout : 'tira');
-showExample();
-updateFeas();
-requestAnimationFrame(loop);
-}
-
+(async () => {
+  setLayout(st.layout);
+  db = await idb();
+  const all = await dbAll();
+  for (const r of all.sort((a, b) => a.name.localeCompare(b.name))) {
+    if (r.ecg !== ecgName()) continue;
+    st.fotos.push({ name: r.name, ecg: r.ecg, blob: r.blob, url: URL.createObjectURL(r.blob), qc: r.qc, t: r.t });
+  }
+  gate(); render();
+})();
 </script>
 </body>
 </html>
