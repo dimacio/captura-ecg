@@ -118,7 +118,9 @@
     <label class="check"><input type="checkbox" id="c2"> Tapé nombre, DNI, historia clínica y cama.</label>
   </section>
 
-  <button class="big" id="open" disabled>Abrir cámara</button>
+  <button class="big" id="open" disabled>📷 Abrir cámara</button>
+  <button class="ghost" id="upload" disabled>🖼️ Subir fotos ya sacadas</button>
+  <input type="file" id="file" accept="image/*" multiple hidden>
   <p class="msg" id="openMsg">Marcá las dos casillas para abrir la cámara.</p>
 
   <section class="card" style="margin-top:14px">
@@ -160,6 +162,7 @@
     <li>Cuando el botón redondo se pone <b>verde</b> (y el celu vibra), tocalo. La página revisa la foto y avisa “Guardada”.</li>
     <li>Corré el celu al tramo siguiente, que se superponga unos 2 cm con el anterior, y repetí hasta cubrir toda la tira.</li>
     <li>Tocá <b>Listo</b>. Vas a ver las fotos de ese ECG; con la × borrás una que no quieras.</li>
+    <li><b>Otra opción:</b> sacá las fotos con la cámara común del celu y después tocá <b>Subir fotos ya sacadas</b>. La página las revisa igual: las que sirven se agregan y las que no te dice por qué, para que las saques de nuevo.</li>
     <li>Tocá <b>Guardar en Drive</b>, elegí Drive y la carpeta <b>Fotos de ECG originales → ECG-00X</b> (el número lo muestra la página).</li>
     <li>Cuando estén subidas, tocá <b>Terminé: pasar al siguiente ECG</b>. Anotá en la planilla “Registro de fotos” lo que dice el informe.</li>
   </ol>
@@ -521,7 +524,7 @@ const ECGQC = (() => {
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const APPV = '1.2';
+const APPV = '1.3';
 $('ver').textContent = APPV + ' · qc ' + ECGQC.version;
 
 // ---------- estado (se guarda en el celular para no perder nada si se cierra la página) ----------
@@ -550,7 +553,7 @@ function setLayout(l) { st.layout = l; saveMeta(); document.querySelectorAll('#l
 document.querySelectorAll('#layout button').forEach(b => b.onclick = () => setLayout(b.dataset.l));
 function setLevel(v) { st.level = v; saveMeta(); document.querySelectorAll('#level button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); }
 document.querySelectorAll('#level button').forEach(b => b.onclick = () => setLevel(b.dataset.v));
-function gate() { const ok = $('c1').checked && $('c2').checked; $('open').disabled = !ok; $('openMsg').textContent = ok ? '' : 'Marcá las dos casillas para abrir la cámara.'; }
+function gate() { const ok = $('c1').checked && $('c2').checked; $('open').disabled = $('upload').disabled = !ok; $('openMsg').textContent = ok ? '' : 'Marcá las dos casillas para abrir la cámara o subir fotos.'; }
 $('c1').onchange = $('c2').onchange = gate;
 
 function render() {
@@ -761,6 +764,53 @@ $('helpBtn').onclick = $('helpBtn2').onclick = () => $('help').classList.add('on
 $('helpClose').onclick = () => $('help').classList.remove('on');
 $('focus').onclick = refocus;
 document.addEventListener('visibilitychange', () => { if (document.hidden && live) closeCam(); });
+
+// ---------- subir fotos sacadas con la cámara común ----------
+$('upload').onclick = () => { $('file').value = ''; $('file').click(); };
+$('file').onchange = async () => {
+  const files = [...$('file').files]; if (!files.length) return;
+  const msg = $('openMsg'); msg.className = 'msg'; msg.textContent = `Revisando ${files.length} foto${files.length > 1 ? 's' : ''}…`;
+  $('upload').disabled = true;
+  const buenas = [], malas = [];
+  for (const file of files) {
+    try {
+      const { m, width, height } = await analyzeBlob(file);
+      const ev = evaluate(m);
+      (ev.ok ? buenas : malas).push({ file, m, ev, width, height, motivo: ev.ok ? '' : motivoFoto(m, ev.block) });
+    } catch (e) { malas.push({ file, m: null, motivo: 'no pude abrir la imagen' }); }
+  }
+  let forzar = false;
+  const abribles = malas.filter(x => x.m);
+  if (abribles.length) {
+    const lista = abribles.map(x => `• ${x.file.name}: ${x.motivo.toLowerCase()}`).join('\n');
+    forzar = confirm(`${abribles.length} foto${abribles.length > 1 ? 's no sirven' : ' no sirve'}:\n${lista}\n\n¿Agregarla${abribles.length > 1 ? 's' : ''} igual, marcada${abribles.length > 1 ? 's' : ''} como forzada${abribles.length > 1 ? 's' : ''}? (Mejor sacarlas de nuevo.)`);
+  }
+  let n = 0;
+  for (const x of buenas.concat(forzar ? abribles : [])) {
+    const i = nextIndex(), name = `${ecgName()}_${String(i).padStart(2, '0')}.jpg`;
+    const blob = x.file.type === 'image/jpeg' ? x.file : await toJpeg(x.file);
+    const f = { name, ecg: ecgName(), blob, url: URL.createObjectURL(blob), t: new Date().toISOString(),
+      qc: Object.assign({ archivo: name, original: x.file.name, fuente: 'subida', ancho: x.width, alto: x.height, formato: st.layout, exigencia: st.level, forzada: !x.ev.ok, apta: x.ev.ok }, qcSummary(x.m)) };
+    st.fotos.push(f); await dbPut(f); n++;
+  }
+  render(); gate();
+  const rechazadas = malas.length - (forzar ? abribles.length : 0);
+  msg.className = 'msg ' + (rechazadas ? 'bad' : 'ok');
+  msg.textContent = `Se agregaron ${n} de ${files.length}.` + (rechazadas ? ` ${rechazadas} no se agregaron: sacalas de nuevo.` : '');
+};
+// qué le pasó a una foto ya sacada (no tiene sentido decir "acercate" o "enfocá")
+function motivoFoto(m, k) {
+  const id = k && k.id;
+  if (id === 'resolucion') return 'quedó muy lejos: la grilla se ve chica';
+  if (id === 'nitidez') return /movida/.test(k.msg || '') ? 'salió movida' : 'salió borrosa';
+  if (m.gridPatches === 0 && m.coarsePatches < 3) return 'no se ve la cuadrícula del papel';
+  if (m.gridPatches === 0) return 'salió borrosa o muy lejos: no se ven los cuadritos de 1 mm';
+  return st.layout === 'hoja' ? 'la hoja no ocupa toda la foto' : 'hay poco papel en la foto';
+}
+async function toJpeg(file) {
+  const bmp = await createImageBitmap(file), c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+  c.getContext('2d').drawImage(bmp, 0, 0); return new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
+}
 
 // ---------- guardar ----------
 function metaFile() {
